@@ -362,3 +362,22 @@ test('branch analytics, messaging outbox, GSTR-1/Tally export, weather & DB back
   assert.match(bkp.body.filename, /^greenos-backup-.*\.db$/);
   assert.ok(bkp.body.sizeBytes > 0);
 });
+
+test('PWA manifest, service worker, and iOS/Android icons are served cleanly', async () => {
+  const man = await fetch(baseUrl + '/manifest.webmanifest');
+  assert.equal(man.status, 200);
+  assert.match(man.headers.get('content-type'), /manifest\+json/);
+  const mj = await man.json();
+  assert.equal(mj.display, 'standalone');
+  assert.equal(mj.icons.length, 3);
+
+  const sw = await fetch(baseUrl + '/sw.js');
+  assert.equal(sw.status, 200);
+  assert.equal(sw.headers.get('service-worker-allowed'), '/');
+
+  for (const iconPath of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/apple-touch-icon.png']) {
+    const icRes = await fetch(baseUrl + iconPath);
+    assert.equal(icRes.status, 200, iconPath);
+    assert.match(icRes.headers.get('content-type'), /image\/png/);
+  }
+});

@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14432f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GREENOS">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
 <title>GREENOS Nursery ERP Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&family=Noto+Sans+Telugu:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&display=swap" rel="stylesheet">
@@ -263,6 +271,78 @@ body{font-size:16px}.nav a{font-size:15px;padding:10px}.nav summary{padding:10px
 @media(max-width:980px){.whero{padding-bottom:150px}.whero h2{font-size:26px}.fb{grid-template-columns:96px 1fr 48px}}
 .th{display:block;overflow:hidden}
 .te{display:none}
+.pos-mbar{display:none}
+.inst-btn{display:none;margin:0 12px 10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:12px;padding:10px 12px;font:600 14px var(--fb);cursor:pointer;align-items:center;gap:8px;justify-content:center}
+.inst-btn.show{display:flex}
+
+/* Mobile optimisation for Android & iOS phones and tablets */
+button,a,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html,body{height:100dvh;overscroll-behavior-y:contain}
+.app{height:100dvh}
+@media(max-width:980px){
+  input,select,textarea{font-size:16px!important}
+  .top{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px}
+  .top .sel{flex:1 1 0;min-width:0;max-width:none;padding:8px 24px 8px 10px;font-size:13.5px}
+  .top .srch{order:8;flex:1 1 100%;max-width:none}
+  .top .sel{order:9}
+  .ib{width:42px;height:42px;flex:none}
+  .side{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .bn{padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(20,67,47,.08)}
+  .bn a,.bn button{min-height:46px;font-size:11.5px}
+  .view{padding:14px 12px calc(92px + env(safe-area-inset-bottom));gap:14px}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+  .btn{min-height:44px;padding:10px 14px}
+  .stp button{width:38px;height:38px}
+  .xb{width:40px;height:40px}
+  #login.on{grid-template-columns:1fr}
+  .lgl{padding:calc(18px + env(safe-area-inset-top)) 18px 20px;min-height:150px}
+  .lgl h1{font-size:26px;margin-top:10px}
+  .lgl p{font-size:14px;margin:4px 0 0}
+  .lgr{padding:18px 16px calc(32px + env(safe-area-inset-bottom));gap:10px}
+  .rl{padding:10px 12px}
+  .rl .a{width:52px;height:52px}
+  .pos-mbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:24;background:var(--forest);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px rgba(15,40,28,.35)}
+  .pos-mbar small{display:block;color:#cfe6d2;font-size:12px}
+}
+@media(max-width:680px){
+  .qa{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .qt{padding:12px 8px;border-radius:16px}
+  .qt .a{width:68px;height:68px;margin-bottom:6px}
+  .qt b{font-size:15px}
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .k{padding:12px}
+  .k b{font-size:20px}
+  .cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pcv{height:126px;padding:4px}
+  .pcb{padding:10px}
+  .pcb b{font-size:14px}
+  .ph{padding:14px 16px;min-height:auto;gap:10px}
+  .ph h1{font-size:22px}
+  .ph .row{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+  .pt{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pt .v{height:94px}
+  .pay{grid-template-columns:repeat(2,1fr)}
+  .kb{scroll-snap-type:x mandatory;grid-template-columns:repeat(5,82vw)}
+  .kc{scroll-snap-align:start}
+  .ql{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .qi{flex:none;width:230px}
+  .paper{padding:16px}
+  .mp{grid-template-columns:1fr 1fr;grid-template-areas:none;grid-auto-rows:84px;gap:8px;padding:10px}
+  .zn{grid-area:auto!important}
+  .phone{width:100%;height:auto;min-height:calc(100dvh - 220px);border:0;border-radius:20px;box-shadow:var(--sh)}
+  .dr{width:100%;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+  .md,.md.wide{left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+  @keyframes up{from{transform:translateY(40px);opacity:.6}}
+  .tw{margin:0 -12px -12px;overflow:visible}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tbody tr{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center}
+  tbody tr:first-child{border-top:0}
+  td{border:0;padding:0;font-size:13.5px;min-width:0;word-break:break-word}
+  td:first-child{grid-column:1/-1;font-weight:600;font-size:15px}
+  td[data-label]::before{content:attr(data-label);display:block;font:600 11px var(--fb);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  td:first-child::before{display:none}
+}
 </style>
 </head>
 <body>
@@ -271,6 +351,7 @@ body{font-size:16px}.nav a{font-size:15px;padding:10px}.nav summary{padding:10px
 <aside class="side" id="side">
   <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fff"/><path d="M9 31C9 17 17 9 31 9c0 14-8 22-22 22z" fill="#3fa56b"/><path d="M9 31c5-9 10-13 16-16" stroke="#14432f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><div><b>GREENOS</b><small>Grow Smarter. Manage Better.</small></div></div>
   <nav class="nav" id="nav" aria-label="Main"></nav>
+  <button class="inst-btn" id="instBtn" data-act="installapp">${ic('phone',18)} Install App</button>
   <svg class="vine" viewBox="0 0 160 150" aria-hidden="true"><g class="sw" fill="#3fa56b"><path d="M120 150C118 110 96 84 60 70" stroke="#3fa56b" stroke-width="3" fill="none"/><path d="M60 70C30 66 14 44 16 16c26 4 46 22 44 54z"/><path d="M96 96C76 70 84 40 112 24c12 26 6 54-16 72z" opacity=".8"/><path d="M112 122c-26-6-40-26-38-50 24 6 38 24 38 50z" opacity=".6"/></g></svg>
 </aside>
 <div class="main" id="main">
@@ -512,7 +593,7 @@ const tr=x=>(LX[S.lang]&&LX[S.lang][x])||x,pnm=p=>S.lang=='te'?p.te||p.n:S.lang=
 NAV.forEach(([g,l])=>{LX.te[g]=GT[g];l.forEach(x=>LX.te[x[1]]=x[3])});CATS.forEach(c=>LX.te[c[1]]=c[4]);
 const ph=(t,s,a='',p=['leafy'])=>`<div class="ph"><div><h1>${tr(t)}</h1><p>${s}</p></div><div class="row">${a}</div><div class="sprig">${plant(...p)}</div></div>`;
 const kp=k=>`<div class="kp">${k.map(([l,v,d,to,i])=>`<${to?`a href="#${to}"`:'div'} class="k"><span>${i?ic(i,16):''}${tr(l)}</span><b>${v}</b>${d?`<em class="${/−|expire|allocate|due/.test(d)?'dn':''}">${d}</em>`:''}</${to?'a':'div'}>`).join('')}</div>`;
-const tbl=(c,rows)=>rows.length?`<div class="tw"><table><thead><tr>${c.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr tabindex="0" ${r.at||''}>${r.c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div>${plant('leafy')}</div><b>Nothing matches your search</b>Try a different word, or clear the search box.</div>`;
+const tbl=(c,rows)=>rows.length?`<div class="tw"><table><thead><tr>${c.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr tabindex="0" ${r.at||''}>${r.c.map((x,i)=>`<td data-label="${esc(c[i]||'')}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div>${plant('leafy')}</div><b>Nothing matches your search</b>Try a different word, or clear the search box.</div>`;
 const chips=(list,cur,act)=>`<div class="chips">${list.map(c=>`<button class="chip ${c==cur?'on':''}" data-act="${act}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
 function toast(m,err){const t=$('#toast');t.className='on'+(err?' err':'');t.innerHTML=ic(err?'alert':'check')+'<span>'+esc(m)+'</span>';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',3200)}
 function open(h,kind='dr'){$('#ov').innerHTML=`<div class="${kind}" role="dialog" aria-modal="true">${h}</div>`;$('#ov').className='on';const f=$('#ov input,#ov select,#ov button');f&&f.focus()}
@@ -606,10 +687,10 @@ V.inventory=()=>{const tabs=['All','Batch','Serialized','Low stock'],list=P.filt
 V.pos=()=>{const q=S.q.toLowerCase(),list=P.filter(p=>(S.cat=='All'||p.cat==S.cat&&(!S.sub||p.sub==S.sub))&&(p.n+p.te+p.code).toLowerCase().includes(q)),{sub,off,dc,tax,tot}=bill(),lim=({reception:5,manager:15}[S.role]||25);
  return ph('Sales & POS','Tap a plant to add it. Stock updates the moment the bill is paid.',`<span class="pill info">Counter 1 · Divya S.</span><button class="btn" data-act="closeday">Close day</button>`,['marigold'])+
  `<div class="pos"><div class="g"><div><b style="font:700 18px var(--fd)">Offers today</b><div class="g g3" style="gap:10px;margin-top:8px">${COMBO.map((c,i)=>`<button class="of" data-act="combo" data-i="${i}"><span class="th" style="width:58px;height:58px;background:#fff">${plant(c[1])}</span><span><b>${c[0]}</b><small>${c[4]}</small><em>${inr(c[2].reduce((a,[id,q])=>a+(P[id]?P[id].price*q:0),0)-c[3])} · save ₹${c[3]}</em></span></button>`).join('')}</div></div>${caticons()}<div class="row sp"><b style="font:700 18px var(--fd)">${(CATS.find(c=>c[0]==S.cat)||CATS[0])[1]}${S.sub&&S.cat!='All'?' › '+S.sub:''} · ${list.length}</b><label class="srch" style="flex:0 1 240px">${ic('search',16)}<input id="cq" data-inp="q" value="${esc(S.q)}" placeholder="Search or scan code" aria-label="Search plants"></label></div><div class="pt">${list.map(p=>`<button data-act="add" data-id="${p.id}" ${av(p)<=0?'style="opacity:.45"':''}><div class="v">${art(p)}</div><b>${pnm(p)}</b><small>${inr(p.price)} · ${av(p)>0?av(p).toLocaleString('en-IN')+' left':'out of stock'}</small></button>`).join('')||'<div class="mut">No plants match.</div>'}</div></div>
- <aside class="card cart" aria-label="Bill"><div class="row sp"><h3>Bill ${'INV-26-'+S.inv}</h3><select class="sel" id="pc" aria-label="Customer"><option>Walk-in customer</option>${CUST.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div>
+ <aside class="card cart" id="pos-bill" aria-label="Bill"><div class="row sp"><h3>Bill ${'INV-26-'+S.inv}</h3><select class="sel" id="pc" aria-label="Customer"><option>Walk-in customer</option>${CUST.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div>
  ${S.cart.length?S.cart.map(c=>{const p=P[c.id];return `<div class="ci">${pv(p)}<div><b>${pnm(p)}</b><br><span class="mut">${inr(p.price)} × ${c.q} = ${inr(p.price*c.q)}</span></div><div class="stp"><button data-act="qty" data-id="${c.id}" data-d="-1" aria-label="One less ${p.n}">−</button><b>${c.q}</b><button data-act="qty" data-id="${c.id}" data-d="1" aria-label="One more ${p.n}">+</button></div></div>`}).join(''):`<div class="empty" style="padding:14px"><div style="width:84px;height:84px">${plant('leafy')}</div><b>Bill is empty</b>Tap a plant on the left to start.</div>`}
  <div class="tot"><span>Subtotal</span><span>${inr(sub)}</span>${off?`<span>Offer savings</span><span>− ${inr(off)}</span>`:''}<label for="pd">Discount % <span class="mut">(your limit ${lim}%)</span></label><input id="pd" type="number" min="0" max="50" value="${S.disc}" data-chg="disc" style="width:64px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:right"><span>Discount</span><span>− ${inr(dc)}</span><span>Tax 5% <span class="mut">(set per item)</span></span><span>${inr(tax)}</span><span class="gt">Total</span><span class="gt">${inr(tot)}</span></div>
- <div class="pay">${['Cash','UPI','Card','Credit'].map(m=>`<button class="chip ${S.pay==m?'on':''}" data-act="pay" data-v="${m}">${m}</button>`).join('')}</div><button class="btn pri big" data-act="charge">Take payment · ${inr(tot)}</button><button class="btn dng" data-act="clearcart">Clear bill</button></aside></div>`};
+ <div class="pay">${['Cash','UPI','Card','Credit'].map(m=>`<button class="chip ${S.pay==m?'on':''}" data-act="pay" data-v="${m}">${m}</button>`).join('')}</div><button class="btn pri big" data-act="charge">Take payment · ${inr(tot)}</button><button class="btn dng" data-act="clearcart">Clear bill</button></aside></div>${S.cart.length?`<div class="pos-mbar"><div><b>${S.cart.reduce((a,c)=>a+c.q,0)} items · ${inr(tot)}</b><small>${S.pay} · tap to review bill</small></div><button class="btn pri" data-act="posbill">View Bill</button></div>`:''}`};
 
 V.crm=()=>ph('Customers & CRM','Every enquiry from walk-in, WhatsApp, website, phone, referral or export, moved step by step to a sale.',`<button class="btn pri" data-act="addlead">${ic('plus')} New lead</button>`,['fern'])+kp([['Open leads',LEADS.filter(l=>l.st!='Won').length],['Pipeline value','₹'+short(LEADS.filter(l=>l.st!='Won').reduce((a,l)=>a+l.val,0))],['Won this month',LEADS.filter(l=>l.st=='Won').length],['Follow-ups today',LEADS.filter(l=>l.fu=='Today').length]])+chips(['Pipeline','Customers'],S.crm,'crm')+(S.crm=='Pipeline'?`<div class="mut">Drag a card to the next stage, or use the arrows on the card.</div><div class="kb">${STG.map(s=>{const l=LEADS.filter(x=>x.st==s);return `<div class="kc" data-st="${s}"><h4>${s}<span class="mut">${l.length} · ₹${short(l.reduce((a,x)=>a+x.val,0))}</span></h4>${l.map((x)=>`<div class="ld" draggable="true" data-lead="${x.id}"><b>${esc(x.n)}</b><span class="mut">${esc(x.d)}</span><div class="row" style="gap:6px">${pill(x.src,'info')}<b>${inr(x.val)}</b></div><div class="row" style="flex-wrap:nowrap"><span class="mut">Follow up: ${x.fu}</span><span class="mv"><button data-act="mvl" data-id="${x.id}" data-d="-1" aria-label="Move back">‹</button><button data-act="mvl" data-id="${x.id}" data-d="1" aria-label="Move forward">›</button></span></div></div>`).join('')||'<div class="mut" style="padding:8px">Drop a lead here</div>'}</div>`}).join('')}</div>`:`<div class="card">${tbl(['Customer','Type','Location','Lifetime value','Outstanding','Status'],CUST.map((c,i)=>({at:`data-act="cust" data-i="${i}"`,c:[c.name,c.ctype,c.location,c.ltv,c.outstanding,c.status].map(cell)})))}</div>`);
 
@@ -690,6 +771,8 @@ const A={close,
  addlt:()=>open(form('New lead form','A link or QR code you can share. Every submission becomes a lead.',`<label class="fld">Name of the form<input name="n" required placeholder="e.g. Wedding flower enquiry"></label><label class="fld">Where will you use it?<select name="w"><option>Customer website</option><option>Instagram</option><option>Facebook</option><option>QR poster</option><option>WhatsApp status</option></select></label>`,'lt'),'md'),
  logout:async()=>{try{await api('/api/auth/logout',{method:'POST'})}catch(e){}AUTH_USER=null;login()},setlang:d=>setLang(d.v),
  reqotp:async()=>{const m=($('#lgmob')&&$('#lgmob').value)||'';try{const r=await api('/api/auth/request-otp',{method:'POST',body:JSON.stringify({mobile:m})});toast(`OTP for ${r.name}: ${r.demoOtp}`)}catch(e){toast(e.message,1)}},
+ posbill:()=>{const el=$('#pos-bill');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+ installapp:async()=>{if(window._pwaPrompt){window._pwaPrompt.prompt();const c=await window._pwaPrompt.userChoice;if(c.outcome==='accepted'){$('#instBtn')?.classList.remove('show');toast('GREENOS installed on your device')}window._pwaPrompt=null;return}open(hd('Install GREENOS App','Add to your iPhone, iPad, or Android home screen.')+`<div class="card"><b>iPhone & iPad (Safari)</b><ol style="margin:8px 0 0;padding-left:18px;color:var(--muted)"><li>Tap the <b>Share</b> button at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> to launch GREENOS full-screen.</li></ol></div><div class="card"><b>Android (Chrome)</b><div class="mut" style="margin-top:6px">Open the Chrome menu (⋮) and tap <b>Install app</b> or <b>Add to Home screen</b>.</div></div><button class="btn pri" data-act="close">Got it</button>`,'md')},
  backup:async()=>{try{const b=await api('/api/system/backup',{method:'POST'});await hydrate();toast(`Backup created: ${b.filename}`)}catch(e){toast(e.message,1)}},
  enter:async d=>{try{const r=await api('/api/auth/demo-enter',{method:'POST',body:JSON.stringify({role:d.v})});AUTH_USER=r.user}catch(e){}setRole(d.v);$('#login').className='';$('#login').innerHTML='';try{await hydrate();fetchWeather()}catch(e){}const k=ROLE[S.role]?ROLE[S.role][0]:'overview';if(location.hash.slice(1)==k)go();else location.hash=k},
  tour:()=>{if(S.route!='overview'){location.hash='overview';setTimeout(()=>tour(),400)}else{$('#main').scrollTop=0;tour()}},tournext:d=>tour(+d.i),tourend:()=>tour(99),
@@ -788,6 +871,11 @@ $('#role').addEventListener('change',async e=>{const next=e.target.value;try{awa
 try{const l=localStorage.getItem('greenos-lang')||(navigator.language||'').slice(0,2);if(LX[l])S.lang=S.w.lang=l}catch(e){}
 
 (async function init(){
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isIos&&!isStandalone)$('#instBtn')?.classList.add('show');
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._pwaPrompt=e;$('#instBtn')?.classList.add('show')});
   try{
     const me=await api('/api/auth/me');
     if(me&&me.user){AUTH_USER=me.user;setRole(me.user.role)}

@@ -1622,14 +1622,14 @@ function createApp(options = {}) {
     return sendJson(res, 404, { error: 'Unknown API endpoint.' });
   }
 
-  function serveStatic(res, filePath, contentType) {
+  function serveStatic(res, filePath, contentType, extraHeaders = {}) {
     fs.readFile(filePath, (err, data) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not found');
         return;
       }
-      res.writeHead(200, { 'Content-Type': contentType });
+      res.writeHead(200, { 'Content-Type': contentType, ...extraHeaders });
       res.end(data);
     });
   }
@@ -1651,7 +1651,7 @@ function createApp(options = {}) {
         const target = fs.existsSync(primary) ? primary : fallback;
         const ext = path.extname(safeName).toLowerCase();
         const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
-        return serveStatic(res, target, mime);
+        return serveStatic(res, target, mime, { 'Cache-Control': 'public, max-age=86400' });
       }
 
       if (pathname === '/' || pathname === '/index.html') {
@@ -1659,10 +1659,28 @@ function createApp(options = {}) {
         return serveStatic(res, htmlFile, 'text/html; charset=utf-8');
       }
 
-      if (pathname === '/favicon.ico' || pathname === '/favicon.png') {
-        res.writeHead(204);
-        res.end();
-        return;
+      if (pathname === '/manifest.webmanifest') {
+        return serveStatic(res, path.join(publicDir, 'manifest.webmanifest'), 'application/manifest+json; charset=utf-8');
+      }
+
+      if (pathname === '/sw.js') {
+        return serveStatic(res, path.join(publicDir, 'sw.js'), 'application/javascript; charset=utf-8', {
+          'Cache-Control': 'no-cache',
+          'Service-Worker-Allowed': '/'
+        });
+      }
+
+      if (pathname === '/apple-touch-icon.png' || pathname === '/favicon.ico' || pathname === '/favicon.png') {
+        return serveStatic(res, path.join(publicDir, 'icons', 'apple-touch-icon.png'), 'image/png', {
+          'Cache-Control': 'public, max-age=604800'
+        });
+      }
+
+      if (pathname.startsWith('/icons/')) {
+        const safeName = path.basename(pathname);
+        return serveStatic(res, path.join(publicDir, 'icons', safeName), 'image/png', {
+          'Cache-Control': 'public, max-age=604800'
+        });
       }
 
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

@@ -3,6 +3,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY package.json server.js ./
 COPY db ./db
+COPY lib ./lib
 COPY public ./public
 
 RUN mkdir -p /app/data /app/uploads /app/data/backups
