@@ -283,55 +283,66 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
   .m-title,.m-btn,.mov-tabs{display:none}
 @media(max-width:980px){
   input,select,textarea{font-size:16px!important}
-  .m-title{display:block;font:700 17px var(--fd);color:var(--ink);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .m-title{display:block;font:800 18px var(--fd);color:var(--ink);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:-.02em}
   .m-btn{display:grid}
-  .m-btn.on{background:var(--forest);border-color:var(--forest);color:#fff}
-  .top{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px;flex-wrap:wrap}
+  .top{background:rgba(250,248,241,.94);backdrop-filter:blur(12px);padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));gap:8px;flex-wrap:wrap;box-shadow:0 1px 0 var(--line)}
+  .top .ib{width:38px;height:38px;flex:none;border-color:transparent;background:rgba(20,67,47,.06);color:var(--forest)}
+  .top .m-btn.on{background:var(--forest);color:#fff}
   .top .srch,.top .sel,.top [data-act="tour"],.top #who{display:none}
-  body.m-srch .top .srch{display:flex;order:8;flex:1 1 100%;max-width:none}
-  body.m-flt .top .sel{display:block;order:9;flex:1 1 30%;min-width:105px;max-width:none;padding:8px 24px 8px 10px;font-size:13.5px}
+  body.m-srch .top .srch{display:flex;order:8;flex:1 1 100%;max-width:none;padding:9px 14px;box-shadow:0 2px 8px rgba(20,67,47,.06)}
+  body.m-flt .top .sel{display:block;order:9;font-size:14px!important;padding:9px 28px 9px 12px;background-color:#fff}
+  body.m-flt .top #nur{flex:1 1 100%;max-width:none}
+  body.m-flt .top #role,body.m-flt .top #lng{flex:1 1 calc(50% - 4px);min-width:0;max-width:none}
   body.m-flt .top [data-act="tour"],body.m-flt .top #who{display:grid;order:10}
-  .ib{width:40px;height:40px;flex:none}
-  .side{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-  .bn{padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(20,67,47,.08)}
-  .bn a,.bn button{min-height:46px;font-size:11.5px}
-  .view{padding:12px 12px calc(92px + env(safe-area-inset-bottom));gap:12px}
-  #toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+  .side{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);width:min(300px,84vw);border-radius:0 24px 24px 0}
+  .bn{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px rgba(20,67,47,.08)}
+  .bn a,.bn button{min-height:48px;font-size:11px;font-weight:600;gap:3px;padding:4px 2px;border-radius:10px}
+  .bn .on{background:transparent;color:var(--forest);font-weight:700}
+  .bn .on svg{background:var(--mint);color:var(--botanical);padding:4px 13px;width:48px;height:28px;border-radius:999px;box-sizing:border-box}
+  .view{padding:12px 14px calc(92px + env(safe-area-inset-bottom));gap:12px}
+  #toast{bottom:calc(82px + env(safe-area-inset-bottom));max-width:calc(100% - 28px)}
   .btn{min-height:42px;padding:9px 14px}
   .stp button{width:38px;height:38px}
   .xb{width:40px;height:40px}
   #login.on{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:start}
-  .lgl{padding:calc(16px + env(safe-area-inset-top)) 16px 18px;min-height:auto}
+  .lgl{padding:calc(16px + env(safe-area-inset-top)) 18px 20px;min-height:auto;border-radius:0 0 24px 24px}
   .lgl .bench,.lgl .bf,.lgl .ptl,.lgl .sunr,.lgl p,.lgl .logo small{display:none!important}
   .lgl h1{font-size:21px;margin-top:10px;line-height:1.25}
   .lgl h1 br{display:none}
   .lgr{padding:16px 16px calc(32px + env(safe-area-inset-bottom));gap:10px;justify-content:flex-start}
   .lgr h2{font-size:22px!important}
-  .rl{padding:10px 12px;border-radius:14px}
+  .lang-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+  .lang-row .mut{grid-column:1/-1;font-size:12.5px}
+  .lang-row .chip{text-align:center;padding:8px 6px}
+  .rl{padding:11px 12px;border-radius:16px;border-color:#e5ece1;box-shadow:0 2px 10px -4px rgba(20,67,47,.08)}
   .rl .a{width:46px;height:46px;padding:4px}
   .rl b{font-size:15.5px}.rl small{font-size:12.5px}
-  .pos-mbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:24;background:var(--forest);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px rgba(15,40,28,.35)}
+  .pos-mbar{display:flex;position:fixed;left:14px;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:24;background:var(--forest);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px rgba(15,40,28,.35)}
   .pos-mbar small{display:block;color:#cfe6d2;font-size:12px}
 }
 @media(max-width:680px){
-  .hero{padding:18px 16px;min-height:auto;border-radius:18px}
+  .card{padding:14px;border-radius:18px;box-shadow:0 1px 3px rgba(20,67,47,.05),0 6px 18px -12px rgba(20,67,47,.12)}
+  .card > .row.sp{flex-wrap:nowrap;align-items:center}
+  .card > .row.sp > .btn{min-height:34px;padding:6px 12px;font-size:13px;flex:none}
+  .hero{padding:16px;min-height:auto;border-radius:18px}
   .hero .bench,.hero .back,.hero .bf,.hero .ptl,.hero .sunr{display:none!important}
-  .hero h1{font-size:23px}
-  .hero .wx{margin-bottom:6px;font-size:12.5px}
-  .mov-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--mint);padding:4px;border-radius:14px}
-  .mov-tabs button{border:0;background:transparent;border-radius:10px;padding:9px 6px;font:700 13.5px var(--fb);color:var(--muted);cursor:pointer}
-  .mov-tabs button.on{background:#fff;color:var(--forest);box-shadow:var(--sh)}
+  .hero h1{font-size:22px}
+  .hero p{font-size:13.5px!important}
+  .hero .wx{margin-bottom:6px;font-size:12px;padding:4px 10px}
+  .mov-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#e8efe5;padding:4px;border-radius:14px}
+  .mov-tabs button{border:0;background:transparent;border-radius:10px;padding:9px 6px;font:700 13.5px var(--fb);color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+  .mov-tabs button.on{background:#fff;color:var(--forest);box-shadow:0 1px 4px rgba(20,67,47,.12)}
   [data-mov]:not(.m-on){display:none!important}
   .g3 .card[data-mov="alerts"]:last-child{order:-1}
-  .m-qa4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .m-qa4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .m-qa4 > :nth-child(n+5){display:none}
-  .qt{padding:12px 8px;border-radius:14px}
-  .qt .a{width:56px;height:56px;margin-bottom:4px;padding:5px}
+  .qt{padding:12px 10px;border-radius:16px;box-shadow:0 1px 3px rgba(20,67,47,.05)}
+  .qt .a{width:54px;height:54px;margin-bottom:4px;padding:5px}
   .qt b{font-size:14.5px}.qt small{font-size:12px}
-  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .m-k4 > :nth-child(2),.m-k4 > :nth-child(4),.m-k4 > :nth-child(5),.m-k4 > :nth-child(7){display:none}
-  .k{padding:11px 12px;border-radius:14px}
-  .k b{font-size:19px}
+  .k{padding:12px;border-radius:16px}
+  .k b{font-size:20px}
   .cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .pcv{height:122px;padding:4px}
   .pcb{padding:9px 10px}
@@ -340,7 +351,7 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
   .ca{width:68px;font-size:12px}
   .ca i{width:52px;height:52px;border-radius:16px;padding:5px}
   .ca small{display:none}
-  .ph{padding:12px 14px;min-height:auto;gap:8px}
+  .ph{padding:12px 14px;min-height:auto;gap:8px;border-radius:16px}
   .ph h1{font-size:19px}
   .ph p,.ph .sprig{display:none}
   .ph .row{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
@@ -359,12 +370,13 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
   .zn{grid-area:auto!important}
   .phone{width:100%;height:auto;min-height:calc(100dvh - 220px);border:0;border-radius:20px;box-shadow:var(--sh)}
   .dr{width:100%;background:#faf8f1;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
-  .md,.md.wide{left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+  .md,.md.wide{left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+  .md::before,.md.wide::before{content:"";display:block;width:38px;height:4px;border-radius:99px;background:#cdd8cc;margin:0 auto 2px;flex:none}
   @keyframes up{from{transform:translateY(32px);opacity:1}}
   .tw:not(.full){margin:0 -12px -12px;overflow:visible}
   .tw:not(.full) table,.tw:not(.full) tbody,.tw:not(.full) tr,.tw:not(.full) td{display:block;width:100%}
   .tw:not(.full) thead{display:none}
-  .tw:not(.full) tbody tr{padding:11px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+  .tw:not(.full) tbody tr{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
   .tw:not(.full) tbody tr:first-child{border-top:0}
   .tw:not(.full) td{border:0;padding:0;font-size:13px;min-width:0;word-break:break-word}
   .tw:not(.full) td:first-child{grid-column:1/-1;font-weight:600;font-size:14.5px}
@@ -381,7 +393,7 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
 <aside class="side" id="side">
   <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fff"/><path d="M9 31C9 17 17 9 31 9c0 14-8 22-22 22z" fill="#3fa56b"/><path d="M9 31c5-9 10-13 16-16" stroke="#14432f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><div><b>GREENOS</b><small>Grow Smarter. Manage Better.</small></div></div>
   <nav class="nav" id="nav" aria-label="Main"></nav>
-  <button class="inst-btn" id="instBtn" data-act="installapp">${ic('phone',18)} Install App</button>
+  <button class="inst-btn" id="instBtn" data-act="installapp">Install App</button>
   <svg class="vine" viewBox="0 0 160 150" aria-hidden="true"><g class="sw" fill="#3fa56b"><path d="M120 150C118 110 96 84 60 70" stroke="#3fa56b" stroke-width="3" fill="none"/><path d="M60 70C30 66 14 44 16 16c26 4 46 22 44 54z"/><path d="M96 96C76 70 84 40 112 24c12 26 6 54-16 72z" opacity=".8"/><path d="M112 122c-26-6-40-26-38-50 24 6 38 24 38 50z" opacity=".6"/></g></svg>
 </aside>
 <div class="main" id="main">
@@ -787,7 +799,7 @@ const TOUR=[['#nav','Everything is in this menu','All screens are listed here un
 function tour(i=0){const t=$('#tour'),ok=k=>{const e=$(TOUR[k][0]),r=e&&e.getBoundingClientRect();return r&&r.width&&r.left>=0&&r.top<innerHeight-40?r:null};while(TOUR[i]&&!ok(i))i++;if(!TOUR[i]){t.className='';t.innerHTML='';return}
  const r=ok(i),h=Math.min(r.height,innerHeight-r.top-12),side=h>320&&r.right+340<innerWidth,below=r.top+h+190<innerHeight;
  t.className='on';t.innerHTML=`<div class="hole" style="left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${h+12}px"></div><div class="tip" role="dialog" style="left:${Math.max(12,Math.min(innerWidth-332,side?r.right+18:r.left))}px;top:${side?r.top+24:below?r.top+h+18:Math.max(12,r.top-190)}px"><b>${TOUR[i][1]}</b><p>${TOUR[i][2]}</p><div class="row sp"><span class="mut">${i+1} of ${TOUR.length}</span><span class="row"><button class="btn" data-act="tourend">Skip</button><button class="btn pri" data-act="tournext" data-i="${i+1}">${i+1<TOUR.length?'Next':'Done'}</button></span></div></div>`;$('#tour .pri').focus()}
-function login(){const el=$('#login');el.innerHTML=`<div class="lgl"><div class="sunr"></div><div class="lgt"><div class="logo" style="padding:0">${$('.side .logo').innerHTML}</div><h1>A nursery you can <br>run from one screen.</h1><p>Plants, sales, customers and your team, together.</p></div><div class="bench" aria-hidden="true" style="left:0;right:0;max-width:100%;justify-content:center;-webkit-mask-image:none;mask-image:none;transform:scale(1.45);transform-origin:50% 100%">${[['coconut',170],['areca',130],['hibiscus',110],['monstera',124],['rose',104],['raintree',180],['orchid',104],['bougain',116],['banana',150]].map(([k,w],i)=>`<span style="width:${w}px;animation-delay:${i*.08}s">${plant(k)}</span>`).join('')}</div>${BF}</div><div class="lgr"><h2 style="font-size:28px">${tr('Welcome to GREENOS')}</h2><div class="row"><span class="mut">${tr('Choose your language')}</span>${LANGS.map(l=>`<button class="chip ${S.lang==l[0]?'on':''}" data-act="setlang" data-v="${l[0]}">${l[1]}</button>`).join('')}</div><p class="mut" style="margin:0 0 6px">Sri Vanam Nurseries · live database. Choose how you want to enter.</p>${[['owner','raintree','Business owner','యజమాని','See everything: stock, sales, money and team'],['manager','areca','Manager','','Run one nursery: stock, sales and staff'],['reception','marigold','Receptionist','రిసెప్షనిస్ట్','Billing, quotations and customers'],['worker','sprout','Nursery worker','నర్సరీ కార్మికుడు',"Today's tasks on a simple phone screen"]].map(r=>`<button class="rl" data-act="enter" data-v="${r[0]}"><span class="a">${plant(r[1])}</span><span class="tx"><b>${tr(r[2])}</b><small>${tr(r[4])}</small></span>${ic('chev')}</button>`).join('')}<details style="margin-top:4px"><summary class="mut" style="cursor:pointer">Or sign in with mobile number &amp; OTP / PIN (demo PIN: 1234)</summary><form data-sub="otplogin" class="g" style="gap:8px;margin-top:8px"><div class="row"><input id="lgmob" name="mobile" placeholder="9848000001 (Owner) .. 04 (Worker)" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button type="button" class="btn" data-act="reqotp">Send OTP</button></div><div class="row"><input name="code" placeholder="Enter 4-digit OTP or PIN 1234" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button class="btn pri">Sign in</button></div></form></details></div>`;el.className='on';$('#login .rl').focus()}
+function login(){const el=$('#login');el.innerHTML=`<div class="lgl"><div class="sunr"></div><div class="lgt"><div class="logo" style="padding:0">${$('.side .logo').innerHTML}</div><h1>A nursery you can <br>run from one screen.</h1><p>Plants, sales, customers and your team, together.</p></div><div class="bench" aria-hidden="true" style="left:0;right:0;max-width:100%;justify-content:center;-webkit-mask-image:none;mask-image:none;transform:scale(1.45);transform-origin:50% 100%">${[['coconut',170],['areca',130],['hibiscus',110],['monstera',124],['rose',104],['raintree',180],['orchid',104],['bougain',116],['banana',150]].map(([k,w],i)=>`<span style="width:${w}px;animation-delay:${i*.08}s">${plant(k)}</span>`).join('')}</div>${BF}</div><div class="lgr"><h2 style="font-size:28px">${tr('Welcome to GREENOS')}</h2><div class="row lang-row"><span class="mut">${tr('Choose your language')}</span>${LANGS.map(l=>`<button class="chip ${S.lang==l[0]?'on':''}" data-act="setlang" data-v="${l[0]}">${l[1]}</button>`).join('')}</div><p class="mut" style="margin:0 0 6px">Sri Vanam Nurseries · live database. Choose how you want to enter.</p>${[['owner','raintree','Business owner','యజమాని','See everything: stock, sales, money and team'],['manager','areca','Manager','','Run one nursery: stock, sales and staff'],['reception','marigold','Receptionist','రిసెప్షనిస్ట్','Billing, quotations and customers'],['worker','sprout','Nursery worker','నర్సరీ కార్మికుడు',"Today's tasks on a simple phone screen"]].map(r=>`<button class="rl" data-act="enter" data-v="${r[0]}"><span class="a">${plant(r[1])}</span><span class="tx"><b>${tr(r[2])}</b><small>${tr(r[4])}</small></span>${ic('chev')}</button>`).join('')}<details style="margin-top:4px"><summary class="mut" style="cursor:pointer">Or sign in with mobile number &amp; OTP / PIN (demo PIN: 1234)</summary><form data-sub="otplogin" class="g" style="gap:8px;margin-top:8px"><div class="row"><input id="lgmob" name="mobile" placeholder="9848000001 (Owner) .. 04 (Worker)" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button type="button" class="btn" data-act="reqotp">Send OTP</button></div><div class="row"><input name="code" placeholder="Enter 4-digit OTP or PIN 1234" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button class="btn pri">Sign in</button></div></form></details></div>`;el.className='on';if(innerWidth>980)$('#login .rl').focus()}
 const shrink=f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res(r.result);im.src=r.result};r.readAsDataURL(f)});
 function addCart(id,d=1){const p=P[id];if(!p)return;const c=S.cart.find(x=>x.id==id),n=(c?c.q:0)+d;if(n>av(p))return toast(`Only ${av(p)} ${p.n} can be sold. ${p.res?p.res+' are reserved for other customers.':''}`,1);if(n<=0)S.cart=S.cart.filter(x=>x.id!=id);else if(c)c.q=n;else S.cart.push({id,q:n});return 1}
 const form=(title,sub,fields,name,extra='')=>hd(title,sub)+`<form data-sub="${name}" ${extra} class="g" style="gap:12px">${fields}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`;
@@ -891,7 +903,7 @@ function nav(){$('#nav').innerHTML=NAV.map(([g,l])=>{const v=l.filter(x=>can(x[0
  $('#bn').innerHTML=[['overview','home','Home'],['catalog','leaf','Plants'],['pos','cart','Sell'],['care','drop','Care']].map(b=>`<a href="#${b[0]}" class="${S.route==b[0]?'on':''}">${ic(b[1],22)}${tr(b[2])}</a>`).join('')+`<button data-act="menu">${ic('menu',22)}${tr('Menu')}</button>`;$('#lng').value=S.lang}
 function rr(){const k=S.route;nav();$('#crumb').innerHTML=`GREENOS / ${ALL[k][1]} / <b>${ALL[k][0]}</b>`;if($('#mtitle'))$('#mtitle').textContent=tr(ALL[k][0]);$('#view').innerHTML=!can(k)?locked(k):V[k]?V[k]():gen(k);updateBell()}
 function go(){let k=location.hash.slice(1);if(!ALL[k])k=ROLE[S.role]?ROLE[S.role][0]:'overview';if(k!=S.route){S.gq='';if(!(k=='catalog'&&S.keep)){S.q='';S.cat='All'}S.keep=0;document.body.classList.remove('m-srch','m-flt');$('#msb')?.classList.remove('on');$('#mfb')?.classList.remove('on')}S.route=k;rr();$('#main').scrollTop=0;$('#side').classList.remove('open');const v=$('#view');v.style.animation='none';v.offsetWidth;v.style.animation=''}
-document.addEventListener('click',e=>{if(e.target.id=='ov')return close();const sm=e.target.closest('#nav summary');if(sm){const d=sm.parentNode;setTimeout(()=>d.open?S.og.add(d.dataset.g):S.og.delete(d.dataset.g))}const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el.dataset,el)});
+document.addEventListener('click',e=>{if(e.target.id=='ov')return close();if($('#side').classList.contains('open')&&!e.target.closest('#side')&&!e.target.closest('[data-act="menu"]')){e.preventDefault();$('#side').classList.remove('open');return}const sm=e.target.closest('#nav summary');if(sm){const d=sm.parentNode;setTimeout(()=>d.open?S.og.add(d.dataset.g):S.og.delete(d.dataset.g))}const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el.dataset,el)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){close();tour(99)}if(e.key=='Enter'&&e.target.matches('tr[data-act]'))e.target.click()});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(!el)return;S[el.dataset.inp]=el.value;const id=el.id;rr();const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');el&&CG[el.dataset.chg](el)});
@@ -900,7 +912,7 @@ let drag=null;document.addEventListener('dragstart',e=>{const c=e.target.closest
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.kc');if(c&&drag!=null){e.preventDefault();c.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.kc');c&&c.classList.remove('over')});
 document.addEventListener('drop',async e=>{const c=e.target.closest&&e.target.closest('.kc');if(c&&drag!=null){e.preventDefault();const id=+drag,st=c.dataset.st;drag=null;const l=LEADS.find(x=>x.id==id);if(l){try{await api(`/api/leads/${id}`,{method:'PATCH',body:JSON.stringify({stage:st})});l.st=st;toast(l.n+' moved to '+st);rr()}catch(err){toast(err.message,1)}}}});
-$('#menu').innerHTML=ic('menu');$('#who').innerHTML=ic('user');$('#sic').innerHTML=ic('search',16);$('#msb').innerHTML=ic('search',18);$('#mfb').innerHTML=ic('slid',18);$('#bell').insertAdjacentHTML('afterbegin',ic('bell'));
+$('#menu').innerHTML=ic('menu');$('#who').innerHTML=ic('user');$('#sic').innerHTML=ic('search',16);$('#msb').innerHTML=ic('search',18);$('#mfb').innerHTML=ic('slid',18);$('#bell').insertAdjacentHTML('afterbegin',ic('bell'));$('#instBtn')?.insertAdjacentHTML('afterbegin',ic('phone',18));
 $('#gs').addEventListener('keydown',e=>{if(e.key=='Enter'){S.q=e.target.value;S.cat='All';S.keep=1;if(S.route=='catalog')rr();else location.hash='catalog';e.target.value=''}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id==='cq'&&S.route==='pos'){const code=e.target.value.trim().toUpperCase();const m=P.find(p=>p.code.toUpperCase()===code);if(m&&addCart(m.id,1)){S.q='';rr();toast('Scanned '+m.n+' into bill')}}});
 $('#nur').addEventListener('change',async e=>{S.nur=+e.target.value;try{await hydrate();fetchWeather()}catch(err){}rr();toast('Showing '+NUR[S.nur])});
@@ -909,7 +921,7 @@ $('#role').addEventListener('change',async e=>{const next=e.target.value;try{awa
 try{const l=localStorage.getItem('greenos-lang')||(navigator.language||'').slice(0,2);if(LX[l])S.lang=S.w.lang=l}catch(e){}
 
 (async function init(){
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+  if('serviceWorker' in navigator){window._hadSw=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window._swRefreshed&&window._hadSw){window._swRefreshed=1;location.reload()}});navigator.serviceWorker.register('/sw.js').then(r=>r.update()).catch(()=>{})}
   const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
   const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
   if(isIos&&!isStandalone)$('#instBtn')?.classList.add('show');

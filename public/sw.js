@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'greenos-pwa-v1';
+const CACHE_NAME = 'greenos-pwa-v2';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -30,8 +30,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for bootstrap & weather so offline mode can still boot last snapshot
-  if (url.pathname === '/api/bootstrap' || url.pathname === '/api/weather' || url.pathname === '/api/health') {
+  // Network-first for HTML navigations & bootstrap/weather so phones always get the latest UI immediately
+  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html' ||
+      url.pathname === '/api/bootstrap' || url.pathname === '/api/weather' || url.pathname === '/api/health') {
     event.respondWith(
       fetch(req).then(res => {
         if (res && res.ok) {
@@ -47,7 +48,7 @@ self.addEventListener('fetch', event => {
   // Other API calls stay network-only
   if (url.pathname.startsWith('/api/')) return;
 
-  // Stale-while-revalidate for app shell, icons, and plant photos (/uploads/*)
+  // Stale-while-revalidate for icons, manifest, and plant photos (/uploads/*)
   event.respondWith(
     caches.match(req).then(cached => {
       const netFetch = fetch(req).then(res => {
