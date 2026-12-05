@@ -1655,7 +1655,14 @@ function createApp(options = {}) {
       }
 
       if (pathname === '/' || pathname === '/index.html') {
-        return serveStatic(res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8');
+        const htmlFile = options.publicDir ? path.join(publicDir, 'index.html') : path.join(__dirname, 'public', 'index.html');
+        return serveStatic(res, htmlFile, 'text/html; charset=utf-8');
+      }
+
+      if (pathname === '/favicon.ico' || pathname === '/favicon.png') {
+        res.writeHead(204);
+        res.end();
+        return;
       }
 
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1700,4 +1707,10 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp };
+if (process.env.VERCEL) {
+  const { handler } = createApp({ disableAutoBackup: true, disableAutoImageFetch: true });
+  handler.createApp = createApp;
+  module.exports = handler;
+} else {
+  module.exports = { createApp };
+}

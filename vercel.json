@@ -1,12 +1,8 @@
 {
   "version": 2,
   "functions": {
-    "api/index.js": {
-      "includeFiles": "{db/**,lib/**,uploads/**,data/greenos.db}"
+    "server.js": {
+      "includeFiles": "{db/**,lib/**,uploads/**,public/**,data/greenos.db}"
     }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/uploads/(.*)", "destination": "/api/index.js" }
-  ]
+  }
 }
