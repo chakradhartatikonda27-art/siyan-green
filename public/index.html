@@ -66,7 +66,7 @@ button,input,select,textarea{font:inherit;color:inherit}a{color:inherit}
 .btn.dng{color:var(--bad)}.btn.big{padding:14px 20px;font-size:16px;width:100%}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px;min-width:0}
 .card h3{font-size:16px;margin-bottom:2px}.mut{color:var(--muted);font-size:13px}
-.g{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g{display:grid;gap:16px}.g>*{min-width:0}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
 .pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--fb);padding:3px 10px;border-radius:999px;background:#eef1ec;color:var(--muted);white-space:nowrap}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -279,70 +279,99 @@ body{font-size:16px}.nav a{font-size:15px;padding:10px}.nav summary{padding:10px
 button,a,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html,body{height:100dvh;overscroll-behavior-y:contain}
 .app{height:100dvh}
+  /* Mobile-only elements hidden on desktop */
+  .m-title,.m-btn,.mov-tabs{display:none}
 @media(max-width:980px){
   input,select,textarea{font-size:16px!important}
-  .top{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px}
-  .top .sel{flex:1 1 0;min-width:0;max-width:none;padding:8px 24px 8px 10px;font-size:13.5px}
-  .top .srch{order:8;flex:1 1 100%;max-width:none}
-  .top .sel{order:9}
-  .ib{width:42px;height:42px;flex:none}
+  .m-title{display:block;font:700 17px var(--fd);color:var(--ink);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .m-btn{display:grid}
+  .m-btn.on{background:var(--forest);border-color:var(--forest);color:#fff}
+  .top{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px;flex-wrap:wrap}
+  .top .srch,.top .sel,.top [data-act="tour"],.top #who{display:none}
+  body.m-srch .top .srch{display:flex;order:8;flex:1 1 100%;max-width:none}
+  body.m-flt .top .sel{display:block;order:9;flex:1 1 30%;min-width:105px;max-width:none;padding:8px 24px 8px 10px;font-size:13.5px}
+  body.m-flt .top [data-act="tour"],body.m-flt .top #who{display:grid;order:10}
+  .ib{width:40px;height:40px;flex:none}
   .side{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
   .bn{padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(20,67,47,.08)}
   .bn a,.bn button{min-height:46px;font-size:11.5px}
-  .view{padding:14px 12px calc(92px + env(safe-area-inset-bottom));gap:14px}
+  .view{padding:12px 12px calc(92px + env(safe-area-inset-bottom));gap:12px}
   #toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
-  .btn{min-height:44px;padding:10px 14px}
+  .btn{min-height:42px;padding:9px 14px}
   .stp button{width:38px;height:38px}
   .xb{width:40px;height:40px}
-  #login.on{grid-template-columns:1fr}
-  .lgl{padding:calc(18px + env(safe-area-inset-top)) 18px 92px;min-height:176px}
-  .lgl .bench{transform:scale(.75)!important;transform-origin:50% 100%;bottom:-14px;opacity:.75}
-  .lgl h1{font-size:26px;margin-top:10px}
-  .lgl p{font-size:14px;margin:6px 0 0}
-  .lgr{padding:18px 16px calc(32px + env(safe-area-inset-bottom));gap:10px}
-  .rl{padding:10px 12px}
-  .rl .a{width:52px;height:52px}
+  #login.on{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:start}
+  .lgl{padding:calc(16px + env(safe-area-inset-top)) 16px 18px;min-height:auto}
+  .lgl .bench,.lgl .bf,.lgl .ptl,.lgl .sunr,.lgl p,.lgl .logo small{display:none!important}
+  .lgl h1{font-size:21px;margin-top:10px;line-height:1.25}
+  .lgl h1 br{display:none}
+  .lgr{padding:16px 16px calc(32px + env(safe-area-inset-bottom));gap:10px;justify-content:flex-start}
+  .lgr h2{font-size:22px!important}
+  .rl{padding:10px 12px;border-radius:14px}
+  .rl .a{width:46px;height:46px;padding:4px}
+  .rl b{font-size:15.5px}.rl small{font-size:12.5px}
   .pos-mbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:24;background:var(--forest);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px rgba(15,40,28,.35)}
   .pos-mbar small{display:block;color:#cfe6d2;font-size:12px}
 }
 @media(max-width:680px){
-  .qa{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .qt{padding:12px 8px;border-radius:16px}
-  .qt .a{width:68px;height:68px;margin-bottom:6px}
-  .qt b{font-size:15px}
-  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .k{padding:12px}
-  .k b{font-size:20px}
+  .hero{padding:18px 16px;min-height:auto;border-radius:18px}
+  .hero .bench,.hero .back,.hero .bf,.hero .ptl,.hero .sunr{display:none!important}
+  .hero h1{font-size:23px}
+  .hero .wx{margin-bottom:6px;font-size:12.5px}
+  .mov-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--mint);padding:4px;border-radius:14px}
+  .mov-tabs button{border:0;background:transparent;border-radius:10px;padding:9px 6px;font:700 13.5px var(--fb);color:var(--muted);cursor:pointer}
+  .mov-tabs button.on{background:#fff;color:var(--forest);box-shadow:var(--sh)}
+  [data-mov]:not(.m-on){display:none!important}
+  .g3 .card[data-mov="alerts"]:last-child{order:-1}
+  .m-qa4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .m-qa4 > :nth-child(n+5){display:none}
+  .qt{padding:12px 8px;border-radius:14px}
+  .qt .a{width:56px;height:56px;margin-bottom:4px;padding:5px}
+  .qt b{font-size:14.5px}.qt small{font-size:12px}
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .m-k4 > :nth-child(2),.m-k4 > :nth-child(4),.m-k4 > :nth-child(5),.m-k4 > :nth-child(7){display:none}
+  .k{padding:11px 12px;border-radius:14px}
+  .k b{font-size:19px}
   .cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .pcv{height:126px;padding:4px}
-  .pcb{padding:10px}
+  .pcv{height:122px;padding:4px}
+  .pcb{padding:9px 10px}
   .pcb b{font-size:14px}
-  .ph{padding:14px 16px;min-height:auto;gap:10px}
-  .ph h1{font-size:22px}
+  .cats{gap:8px;padding:2px 2px 6px}
+  .ca{width:68px;font-size:12px}
+  .ca i{width:52px;height:52px;border-radius:16px;padding:5px}
+  .ca small{display:none}
+  .ph{padding:12px 14px;min-height:auto;gap:8px}
+  .ph h1{font-size:19px}
+  .ph p,.ph .sprig{display:none}
   .ph .row{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+  .pos,.pos>*,.pos-offers,.cats,.subs{min-width:0;max-width:100%}
+  .pos-offers{display:flex!important;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;padding-bottom:4px}
+  .pos-offers .of{flex:none;width:236px;scroll-snap-align:start;padding:8px 10px}
   .pt{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .pt .v{height:94px}
+  .pt .v{height:92px}
   .pay{grid-template-columns:repeat(2,1fr)}
   .kb{scroll-snap-type:x mandatory;grid-template-columns:repeat(5,82vw)}
   .kc{scroll-snap-align:start}
   .ql{flex-direction:row;overflow-x:auto;padding-bottom:4px}
-  .qi{flex:none;width:230px}
-  .paper{padding:16px}
+  .qi{flex:none;width:220px}
+  .paper{padding:14px}
   .mp{grid-template-columns:1fr 1fr;grid-template-areas:none;grid-auto-rows:84px;gap:8px;padding:10px}
   .zn{grid-area:auto!important}
   .phone{width:100%;height:auto;min-height:calc(100dvh - 220px);border:0;border-radius:20px;box-shadow:var(--sh)}
   .dr{width:100%;background:#faf8f1;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
   .md,.md.wide{left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
   @keyframes up{from{transform:translateY(32px);opacity:1}}
-  .tw{margin:0 -12px -12px;overflow:visible}
-  table,tbody,tr,td{display:block;width:100%}
-  thead{display:none}
-  tbody tr{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center}
-  tbody tr:first-child{border-top:0}
-  td{border:0;padding:0;font-size:13.5px;min-width:0;word-break:break-word}
-  td:first-child{grid-column:1/-1;font-weight:600;font-size:15px}
-  td[data-label]::before{content:attr(data-label);display:block;font:600 11px var(--fb);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-  td:first-child::before{display:none}
+  .tw:not(.full){margin:0 -12px -12px;overflow:visible}
+  .tw:not(.full) table,.tw:not(.full) tbody,.tw:not(.full) tr,.tw:not(.full) td{display:block;width:100%}
+  .tw:not(.full) thead{display:none}
+  .tw:not(.full) tbody tr{padding:11px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+  .tw:not(.full) tbody tr:first-child{border-top:0}
+  .tw:not(.full) td{border:0;padding:0;font-size:13px;min-width:0;word-break:break-word}
+  .tw:not(.full) td:first-child{grid-column:1/-1;font-weight:600;font-size:14.5px}
+  .tw:not(.full) td:nth-child(n+3):not(:last-child){display:none}
+  .tw:not(.full) td:last-child{justify-self:end}
+  .tw:not(.full) td[data-label]::before{content:attr(data-label);display:block;font:600 10.5px var(--fb);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .tw:not(.full) td:first-child::before,.tw:not(.full) td:last-child::before{display:none}
 }
 </style>
 </head>
@@ -359,6 +388,9 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
   <header class="top">
     <button class="ib" id="menu" data-act="menu" aria-label="Open menu"></button>
     <div class="crumb" id="crumb"></div>
+    <div class="m-title" id="mtitle">GREENOS</div>
+    <button class="ib m-btn" id="msb" data-act="msearch" aria-label="Search plants"></button>
+    <button class="ib m-btn" id="mfb" data-act="mfilters" aria-label="Filters and account"></button>
     <label class="srch"><span id="sic"></span><input id="gs" type="search" placeholder="Search plants, e.g. palm or rose" aria-label="Search plants"></label>
     <select class="sel" id="nur" aria-label="Nursery"><option value="0">All nurseries</option><option value="1">Kadiyam Mega Nursery</option><option value="2">Visakhapatnam Garden Centre</option><option value="3">Hyderabad Plant Studio</option></select>
     <select class="sel" id="role" aria-label="View as role"><option value="owner">Owner view</option><option value="manager">Manager view</option><option value="reception">Receptionist view</option><option value="worker">Worker view</option></select>
@@ -487,7 +519,7 @@ let MESSAGES_LOG = [];
 let BACKUPS = [];
 let AUTH_USER = null;
 
-const S={soc:{pid:4,ty:'New arrival',day:5,pl:['Instagram','Facebook']},bk:{aud:0,tpl:0,pid:7},enq:[],combos:[],last:null,sub:'',og:new Set(),lang:'en',role:'owner',nur:0,mapNur:1,cart:[],disc:0,pay:'UPI',inv:4471,cat:'All',q:'',gq:'',it:'All',rng:'Year',crm:'Pipeline',qsel:0,zone:'sh',w:{lang:'en',scr:'home',act:'',zone:0,q:10}};
+const S={soc:{pid:4,ty:'New arrival',day:5,pl:['Instagram','Facebook']},bk:{aud:0,tpl:0,pid:7},enq:[],combos:[],last:null,sub:'',og:new Set(),lang:'en',role:'owner',nur:0,mapNur:1,cart:[],disc:0,pay:'UPI',inv:4471,cat:'All',q:'',gq:'',it:'All',rng:'Year',crm:'Pipeline',qsel:0,zone:'sh',movTab:'today',w:{lang:'en',scr:'home',act:'',zone:0,q:10}};
 const av=p=>p.stock-p.res,art=p=>p&&p.img?`<img src="${p.img}" alt="">`:plant(p?p.ty:'monstera',p?p.col:undefined),pv=(p,cls='th')=>`<span class="${cls}">${art(p)}</span>`;
 const STG=['New','Contacted','Quotation sent','Negotiation','Won'];
 
@@ -622,15 +654,17 @@ V.overview=()=>{const f=S.nur?1:(SHARE[S.nur]||1),hr=new Date().getHours(),openC
  const todayRev=(386400*(SHARE[S.nur]||1))+(an?an.todayRevenue:(TODAY_POS.revenue||0));
  const nurPerf=an&&an.nurseryPerf?an.nurseryPerf:NURS;
  const lowRose=P.find(p=>p.n==='Pink Rose');
+ const mt=S.movTab||'today',on=k=>mt===k?'m-on':'';
  return `<section class="hero"><div class="sunr" aria-hidden="true"></div><div class="back" aria-hidden="true">${['coconut','raintree','royal','banana'].map(k=>`<span>${plant(k)}</span>`).join('')}</div><div class="bench" aria-hidden="true">${[['areca',128],['hibiscus',100],['monstera',116],['marigold',88],['orchid',100],['snake',92],['bougain',108],['barrel',80],['lily',96]].map(([k,w],i)=>`<span style="width:${w}px;animation-delay:${i*.08}s">${plant(k)}</span>`).join('')}</div>${BF}<div class="ht"><span class="wx">${ic('sun',15)} ${esc(WEATHER.summary)}</span><h1>${tr(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')}, ${(AUTH_USER&&!AUTH_USER.isDemo?AUTH_USER.name.split(' ')[0]:({manager:'Padmaja',reception:'Divya'})[S.role]||'Ravi')}.</h1><p style="font-size:19px;color:#fff;margin:6px 0 4px">${tr('Your nurseries are 96% healthy today.')}</p><p style="margin:0">${NUR[S.nur]||'All nurseries'} · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</p></div></section>
- <div><h2 style="font-size:20px;margin-bottom:10px">${tr('What would you like to do?')}</h2><div class="qa">${[['pos','marigold','Sell plants','మొక్కలు అమ్మండి','Open the billing counter'],['quotes','royal','Make a quotation','కొటేషన్ ఇవ్వండి','Prices for a customer'],['adj','sprout','Add new stock','స్టాక్ చేర్చండి','Plants that just arrived'],['care','lily',"Today's plant care",'నేటి సంరక్షణ',openCnt+' '+tr('tasks still open')],['catalog','monstera','Find a plant','మొక్క వెతకండి','Price, stock and location'],['crm','orchid','Customers','కస్టమర్లు','Leads and follow-ups']].map(q=>`<${q[0]=='adj'?'button data-act="adj"':`a href="#${q[0]}"`} class="qt"><span class="a">${plant(q[1])}</span><b>${tr(q[2])}</b><small>${tr(q[4])}</small></${q[0]=='adj'?'button':'a'}>`).join('')}</div></div>
- ${kp([['Plants in stock',short(liveTotalStock),'+2.4% this month','inventory','box'],['Inventory value','₹'+short(invVal),'+1.1%','inventory','leaf'],["Today's revenue",'₹'+short(todayRev),'+12% vs last Sat','pos','rupee'],['This month','₹'+short(2610000*(SHARE[S.nur]||1)+(an?an.todayRevenue:0)),'+8%','finance','chart'],['Outstanding','₹'+short(1870000*(SHARE[S.nur]||1)),'−3% collected','finance','file'],['Active orders',Math.max(1,Math.round(64*(SHARE[S.nur]||1))+(activeOrders-4)),'11 to allocate','orders','clip'],['Pending quotations',pendingQuotes,'5 expire soon','quotes','file'],['Care tasks open',openCnt,'due today','care','drop']])}
- <div class="card"><div class="row sp"><div><h3>Where every plant is right now</h3><div class="mut">${short(tot)} plants across ${S.nur?'this nursery':NURS.length+' nurseries'}</div></div><a class="btn" href="#inventory">Open inventory</a></div><div class="bar">${stk.map(s=>`<i style="width:${s[1]/tot*100}%;background:${s[2]}" title="${s[0]}"></i>`).join('')}</div><div class="lg">${stk.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]} <b>${short(s[1])}</b></span>`).join('')}</div></div>
- <div class="g g2"><div class="card"><div class="row sp"><div><h3>Revenue</h3><div class="mut">₹ ${R.unit=='K'?'thousand':'lakh'} · ${S.rng=='Year'?'sales climb with the monsoon planting season, June to August':(NUR[S.nur]||'all nurseries')}</div></div>${chips(['Week','Month','Year'],S.rng,'rng')}</div>${area(R.data,R.lb,R.unit)}</div>
+ <div class="mov-tabs" role="tablist" aria-label="Overview sections">${[['today','Today'],['charts','Charts'],['alerts','Alerts']].map(([k,lb])=>`<button role="tab" aria-selected="${mt===k}" class="${mt===k?'on':''}" data-act="movtab" data-v="${k}">${lb}</button>`).join('')}</div>
+ <div data-mov="today" class="${on('today')}"><h2 style="font-size:20px;margin-bottom:10px">${tr('What would you like to do?')}</h2><div class="qa m-qa4">${[['pos','marigold','Sell plants','మొక్కలు అమ్మండి','Open the billing counter'],['quotes','royal','Make a quotation','కొటేషన్ ఇవ్వండి','Prices for a customer'],['adj','sprout','Add new stock','స్టాక్ చేర్చండి','Plants that just arrived'],['care','lily',"Today's plant care",'నేటి సంరక్షణ',openCnt+' '+tr('tasks still open')],['catalog','monstera','Find a plant','మొక్క వెతకండి','Price, stock and location'],['crm','orchid','Customers','కస్టమర్లు','Leads and follow-ups']].map(q=>`<${q[0]=='adj'?'button data-act="adj"':`a href="#${q[0]}"`} class="qt"><span class="a">${plant(q[1])}</span><b>${tr(q[2])}</b><small>${tr(q[4])}</small></${q[0]=='adj'?'button':'a'}>`).join('')}</div></div>
+ ${kp([['Plants in stock',short(liveTotalStock),'+2.4% this month','inventory','box'],['Inventory value','₹'+short(invVal),'+1.1%','inventory','leaf'],["Today's revenue",'₹'+short(todayRev),'+12% vs last Sat','pos','rupee'],['This month','₹'+short(2610000*(SHARE[S.nur]||1)+(an?an.todayRevenue:0)),'+8%','finance','chart'],['Outstanding','₹'+short(1870000*(SHARE[S.nur]||1)),'−3% collected','finance','file'],['Active orders',Math.max(1,Math.round(64*(SHARE[S.nur]||1))+(activeOrders-4)),'11 to allocate','orders','clip'],['Pending quotations',pendingQuotes,'5 expire soon','quotes','file'],['Care tasks open',openCnt,'due today','care','drop']]).replace('<div class="kp">',`<div class="kp m-k4 ${on('today')}" data-mov="today">`)}
+ <div class="card ${on('today')}" data-mov="today"><div class="row sp"><div><h3>Where every plant is right now</h3><div class="mut">${short(tot)} plants across ${S.nur?'this nursery':NURS.length+' nurseries'}</div></div><a class="btn" href="#inventory">Open inventory</a></div><div class="bar">${stk.map(s=>`<i style="width:${s[1]/tot*100}%;background:${s[2]}" title="${s[0]}"></i>`).join('')}</div><div class="lg">${stk.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]} <b>${short(s[1])}</b></span>`).join('')}</div></div>
+ <div class="g g2 ${on('charts')}" data-mov="charts"><div class="card"><div class="row sp"><div><h3>Revenue</h3><div class="mut">₹ ${R.unit=='K'?'thousand':'lakh'} · ${S.rng=='Year'?'sales climb with the monsoon planting season, June to August':(NUR[S.nur]||'all nurseries')}</div></div>${chips(['Week','Month','Year'],S.rng,'rng')}</div>${area(R.data,R.lb,R.unit)}</div>
  <div class="card"><h3>Stock by category</h3><div class="mut">Share of plants on hand</div><div class="row" style="margin-top:8px;gap:20px">${donut(cats)}<div style="flex:1;min-width:170px">${cats.map(c=>`<div class="row sp" style="padding:4px 0;font-size:14px;flex-wrap:nowrap"><span class="row" style="gap:8px;flex-wrap:nowrap"><i style="width:10px;height:10px;border-radius:3px;background:${c[2]};display:inline-block"></i>${c[0]}</span><b>${c[1]}%</b></div>`).join('')}</div></div></div></div>
- <div class="g g3"><div class="card"><h3>Nursery performance</h3><div class="mut">Revenue this month</div>${nurPerf.map(n=>`<a class="li" href="#nurseries"><span class="th">${plant(n.art_type)}</span><div class="tx"><b>${esc(n.name)}</b><div class="row" style="flex-wrap:nowrap"><div class="pb"><i style="width:${Math.min(100,n.revenue_month/15.1*100)}%"></i></div><small style="white-space:nowrap">₹${n.revenue_month} L · ${n.health_pct}% healthy</small></div></div></a>`).join('')}</div>
- <div class="card"><h3>Fast-moving plants</h3><div class="mut">Last 30 days</div>${fast.map(([i,s])=>P[i]?`<a class="li" href="#catalog">${pv(P[i])}<div class="tx"><b>${P[i].n}</b><small class="te">${P[i].te}</small></div><span class="pill ok">${s}</span></a>`:'').join('')}<a class="li" href="#reports"><span class="dot w">${ic('alert',16)}</span><div class="tx"><b>${an?an.slowBatches:3} batches unsold for 180+ days</b><small>Open stock ageing report</small></div></a></div>
- <div class="card"><h3>Needs your attention</h3><div class="mut">Tap to open the record</div>${[['b','alert','Rose stock is below minimum','Kadiyam · '+(lowRose?av(lowRose):120)+' available, minimum '+(lowRose?lowRose.min:400),'inventory'],['w','file','QT-2291 waits for your approval','12% discount is above the 5% desk limit','quotes'],['w','globe','Phytosanitary certificate pending','EX-0092 to UAE sails 12 Dec','export'],['','truck','TR-0418 in transit for 2 days','600 areca palms to Hyderabad','transfers'],['','drop',openCnt+' care tasks open today',WEATHER.rainLikely?'Skip evening watering if it rains':'Check drip schedule','care']].map(a=>`<a class="li" href="#${a[4]}"><span class="dot ${a[0]}">${ic(a[1],16)}</span><div class="tx"><b>${a[2]}</b><small>${a[3]}</small></div>${ic('chev',16)}</a>`).join('')}</div></div>`};
+ <div class="g g3 ${mt!=='today'?'m-on':''}" data-mov="g3"><div class="card ${on('charts')}" data-mov="charts"><h3>Nursery performance</h3><div class="mut">Revenue this month</div>${nurPerf.map(n=>`<a class="li" href="#nurseries"><span class="th">${plant(n.art_type)}</span><div class="tx"><b>${esc(n.name)}</b><div class="row" style="flex-wrap:nowrap"><div class="pb"><i style="width:${Math.min(100,n.revenue_month/15.1*100)}%"></i></div><small style="white-space:nowrap">₹${n.revenue_month} L · ${n.health_pct}% healthy</small></div></div></a>`).join('')}</div>
+ <div class="card ${on('alerts')}" data-mov="alerts"><h3>Fast-moving plants</h3><div class="mut">Last 30 days</div>${fast.map(([i,s])=>P[i]?`<a class="li" href="#catalog">${pv(P[i])}<div class="tx"><b>${P[i].n}</b><small class="te">${P[i].te}</small></div><span class="pill ok">${s}</span></a>`:'').join('')}<a class="li" href="#reports"><span class="dot w">${ic('alert',16)}</span><div class="tx"><b>${an?an.slowBatches:3} batches unsold for 180+ days</b><small>Open stock ageing report</small></div></a></div>
+ <div class="card ${on('alerts')}" data-mov="alerts"><h3>Needs your attention</h3><div class="mut">Tap to open the record</div>${[['b','alert','Rose stock is below minimum','Kadiyam · '+(lowRose?av(lowRose):120)+' available, minimum '+(lowRose?lowRose.min:400),'inventory'],['w','file','QT-2291 waits for your approval','12% discount is above the 5% desk limit','quotes'],['w','globe','Phytosanitary certificate pending','EX-0092 to UAE sails 12 Dec','export'],['','truck','TR-0418 in transit for 2 days','600 areca palms to Hyderabad','transfers'],['','drop',openCnt+' care tasks open today',WEATHER.rainLikely?'Skip evening watering if it rains':'Check drip schedule','care']].map(a=>`<a class="li" href="#${a[4]}"><span class="dot ${a[0]}">${ic(a[1],16)}</span><div class="tx"><b>${a[2]}</b><small>${a[3]}</small></div>${ic('chev',16)}</a>`).join('')}</div></div>`};
 
 V.nurseries=()=>ph('My Nurseries','Three locations, one stock book. Open a nursery to see only its numbers.',`<button class="btn pri" data-act="addnur">${ic('plus')} Add nursery</button>`,['coconut'])+`<div class="g g3">${NURS.map((n,i)=>`<div class="card" style="padding:0;overflow:hidden"><div class="pcv" style="height:170px">${plant(n.art_type)}</div><div style="padding:16px;display:flex;flex-direction:column;gap:10px"><div><h3>${esc(n.name)}</h3><div class="mut">${esc(n.city)} · ${esc(n.scale)}</div></div><div class="spec"><div><small>Plants</small><b>${P.reduce((a,p)=>a+((p.byNursery&&p.byNursery[n.id])?p.byNursery[n.id].stock:Math.round(p.stock*n.share)),0).toLocaleString('en-IN')}</b></div><div><small>Revenue this month</small><b>₹${n.revenue_month} L</b></div><div><small>Employees</small><b>${n.employees_count}</b></div><div><small>Open</small><b>${esc(n.hours)}</b></div></div><div class="row sp"><span class="mut">Manager: ${esc(n.manager_name)}</span><button class="btn pri" data-act="nur" data-v="${i+1}">Open nursery</button></div></div></div>`).join('')}</div>`;
 
@@ -687,7 +721,7 @@ V.inventory=()=>{const tabs=['All','Batch','Serialized','Low stock'],list=P.filt
 
 V.pos=()=>{const q=S.q.toLowerCase(),list=P.filter(p=>(S.cat=='All'||p.cat==S.cat&&(!S.sub||p.sub==S.sub))&&(p.n+p.te+p.code).toLowerCase().includes(q)),{sub,off,dc,tax,tot}=bill(),lim=({reception:5,manager:15}[S.role]||25);
  return ph('Sales & POS','Tap a plant to add it. Stock updates the moment the bill is paid.',`<span class="pill info">Counter 1 · Divya S.</span><button class="btn" data-act="closeday">Close day</button>`,['marigold'])+
- `<div class="pos"><div class="g"><div><b style="font:700 18px var(--fd)">Offers today</b><div class="g g3" style="gap:10px;margin-top:8px">${COMBO.map((c,i)=>`<button class="of" data-act="combo" data-i="${i}"><span class="th" style="width:58px;height:58px;background:#fff">${plant(c[1])}</span><span><b>${c[0]}</b><small>${c[4]}</small><em>${inr(c[2].reduce((a,[id,q])=>a+(P[id]?P[id].price*q:0),0)-c[3])} · save ₹${c[3]}</em></span></button>`).join('')}</div></div>${caticons()}<div class="row sp"><b style="font:700 18px var(--fd)">${(CATS.find(c=>c[0]==S.cat)||CATS[0])[1]}${S.sub&&S.cat!='All'?' › '+S.sub:''} · ${list.length}</b><label class="srch" style="flex:0 1 240px">${ic('search',16)}<input id="cq" data-inp="q" value="${esc(S.q)}" placeholder="Search or scan code" aria-label="Search plants"></label></div><div class="pt">${list.map(p=>`<button data-act="add" data-id="${p.id}" ${av(p)<=0?'style="opacity:.45"':''}><div class="v">${art(p)}</div><b>${pnm(p)}</b><small>${inr(p.price)} · ${av(p)>0?av(p).toLocaleString('en-IN')+' left':'out of stock'}</small></button>`).join('')||'<div class="mut">No plants match.</div>'}</div></div>
+ `<div class="pos"><div class="g"><div><b style="font:700 18px var(--fd)">Offers today</b><div class="g g3 pos-offers" style="gap:10px;margin-top:8px">${COMBO.map((c,i)=>`<button class="of" data-act="combo" data-i="${i}"><span class="th" style="width:58px;height:58px;background:#fff">${plant(c[1])}</span><span><b>${c[0]}</b><small>${c[4]}</small><em>${inr(c[2].reduce((a,[id,q])=>a+(P[id]?P[id].price*q:0),0)-c[3])} · save ₹${c[3]}</em></span></button>`).join('')}</div></div>${caticons()}<div class="row sp"><b style="font:700 18px var(--fd)">${(CATS.find(c=>c[0]==S.cat)||CATS[0])[1]}${S.sub&&S.cat!='All'?' › '+S.sub:''} · ${list.length}</b><label class="srch" style="flex:0 1 240px">${ic('search',16)}<input id="cq" data-inp="q" value="${esc(S.q)}" placeholder="Search or scan code" aria-label="Search plants"></label></div><div class="pt">${list.map(p=>`<button data-act="add" data-id="${p.id}" ${av(p)<=0?'style="opacity:.45"':''}><div class="v">${art(p)}</div><b>${pnm(p)}</b><small>${inr(p.price)} · ${av(p)>0?av(p).toLocaleString('en-IN')+' left':'out of stock'}</small></button>`).join('')||'<div class="mut">No plants match.</div>'}</div></div>
  <aside class="card cart" id="pos-bill" aria-label="Bill"><div class="row sp"><h3>Bill ${'INV-26-'+S.inv}</h3><select class="sel" id="pc" aria-label="Customer"><option>Walk-in customer</option>${CUST.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div>
  ${S.cart.length?S.cart.map(c=>{const p=P[c.id];return `<div class="ci">${pv(p)}<div><b>${pnm(p)}</b><br><span class="mut">${inr(p.price)} × ${c.q} = ${inr(p.price*c.q)}</span></div><div class="stp"><button data-act="qty" data-id="${c.id}" data-d="-1" aria-label="One less ${p.n}">−</button><b>${c.q}</b><button data-act="qty" data-id="${c.id}" data-d="1" aria-label="One more ${p.n}">+</button></div></div>`}).join(''):`<div class="empty" style="padding:14px"><div style="width:84px;height:84px">${plant('leafy')}</div><b>Bill is empty</b>Tap a plant on the left to start.</div>`}
  <div class="tot"><span>Subtotal</span><span>${inr(sub)}</span>${off?`<span>Offer savings</span><span>− ${inr(off)}</span>`:''}<label for="pd">Discount % <span class="mut">(your limit ${lim}%)</span></label><input id="pd" type="number" min="0" max="50" value="${S.disc}" data-chg="disc" style="width:64px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:right"><span>Discount</span><span>− ${inr(dc)}</span><span>Tax 5% <span class="mut">(set per item)</span></span><span>${inr(tax)}</span><span class="gt">Total</span><span class="gt">${inr(tot)}</span></div>
@@ -702,7 +736,7 @@ V.quotes=()=>{const q=Q[S.qsel]||Q[0];if(!q)return ph('Quotations','No quotation
  <div class="g"><div class="row">${q.st=='Draft'?`<button class="btn pri" data-act="qst" data-v="Approved">${ic('check')} Approve ${q.disc>5?q.disc+'% discount':''}</button>`:''}<button class="btn" data-act="qst" data-v="Sent">${ic('send')} Send on WhatsApp</button><button class="btn" data-act="qmail">Email PDF</button>${q.st!='Won'?`<button class="btn sun" data-act="qconv">Convert to order</button>`:pill('Converted to order','ok')}</div>
  <div class="paper"><div class="row sp" style="align-items:flex-start"><div><h2 style="color:var(--forest)">Sri Vanam Nurseries</h2><div class="mut">Kadiyam, East Godavari, Andhra Pradesh · GSTIN 37XXXXX0000X1Z5 (sample)</div></div><div style="text-align:right"><b style="font:800 20px var(--fd)">QUOTATION</b><div class="mut">${q.id} · v1<br>Date ${q.dt}<br>Valid until ${q.va}</div></div></div>
  <p style="margin:16px 0 6px"><span class="mut">Prepared for</span><br><b>${esc(q.cu)}</b></p>
- <div class="tw" style="margin:10px 0 0;border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Plant</th><th>Specification</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${q.ln.map(l=>{const p=P[l[0]]||P[0];return `<tr><td><span class="row" style="flex-wrap:nowrap">${pv(p)}<span><b>${p.n}</b><br><i class="mut">${p.sci}</i></span></span></td><td>${p.h} · ${p.pot}</td><td>${l[1].toLocaleString('en-IN')}</td><td>${inr(l[2])}</td><td><b>${inr(l[1]*l[2])}</b></td></tr>`}).join('')}</tbody></table></div>
+ <div class="tw full" style="margin:10px 0 0;border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Plant</th><th>Specification</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${q.ln.map(l=>{const p=P[l[0]]||P[0];return `<tr><td><span class="row" style="flex-wrap:nowrap">${pv(p)}<span><b>${p.n}</b><br><i class="mut">${p.sci}</i></span></span></td><td>${p.h} · ${p.pot}</td><td>${l[1].toLocaleString('en-IN')}</td><td>${inr(l[2])}</td><td><b>${inr(l[1]*l[2])}</b></td></tr>`}).join('')}</tbody></table></div>
  <div class="row sp" style="align-items:flex-start;margin-top:16px"><div class="mut" style="max-width:38ch"><b style="color:var(--ink)">Terms</b><br>50% advance, balance before dispatch. Prices include loading at nursery. Plants are living goods: please inspect at delivery. Delivery in 5 to 7 days from advance.</div><div class="tot" style="min-width:250px"><span>Subtotal</span><span>${inr(x.s)}</span><span>Discount ${q.disc}%</span><span>− ${inr(x.d)}</span><span>Transport</span><span>${inr(q.tr)}</span><span>Loading & unloading</span><span>${inr(q.lo)}</span><span class="gt">Total</span><span class="gt">${inr(x.t)}</span></div></div></div></div></div>`};
 
 V.care=()=>{const dn=T.filter(t=>t.dn).length,pc=T.length?Math.round(dn/T.length*100):0,types=[...new Set(T.map(t=>t.ty))],C=2*Math.PI*30;
@@ -753,7 +787,7 @@ const TOUR=[['#nav','Everything is in this menu','All screens are listed here un
 function tour(i=0){const t=$('#tour'),ok=k=>{const e=$(TOUR[k][0]),r=e&&e.getBoundingClientRect();return r&&r.width&&r.left>=0&&r.top<innerHeight-40?r:null};while(TOUR[i]&&!ok(i))i++;if(!TOUR[i]){t.className='';t.innerHTML='';return}
  const r=ok(i),h=Math.min(r.height,innerHeight-r.top-12),side=h>320&&r.right+340<innerWidth,below=r.top+h+190<innerHeight;
  t.className='on';t.innerHTML=`<div class="hole" style="left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${h+12}px"></div><div class="tip" role="dialog" style="left:${Math.max(12,Math.min(innerWidth-332,side?r.right+18:r.left))}px;top:${side?r.top+24:below?r.top+h+18:Math.max(12,r.top-190)}px"><b>${TOUR[i][1]}</b><p>${TOUR[i][2]}</p><div class="row sp"><span class="mut">${i+1} of ${TOUR.length}</span><span class="row"><button class="btn" data-act="tourend">Skip</button><button class="btn pri" data-act="tournext" data-i="${i+1}">${i+1<TOUR.length?'Next':'Done'}</button></span></div></div>`;$('#tour .pri').focus()}
-function login(){const el=$('#login');el.innerHTML=`<div class="lgl"><div class="sunr"></div><div class="lgt"><div class="logo" style="padding:0">${$('.side .logo').innerHTML}</div><h1>A nursery you can<br>run from one screen.</h1><p>Plants, sales, customers and your team, together.</p></div><div class="bench" aria-hidden="true" style="left:0;right:0;max-width:100%;justify-content:center;-webkit-mask-image:none;mask-image:none;transform:scale(1.45);transform-origin:50% 100%">${[['coconut',170],['areca',130],['hibiscus',110],['monstera',124],['rose',104],['raintree',180],['orchid',104],['bougain',116],['banana',150]].map(([k,w],i)=>`<span style="width:${w}px;animation-delay:${i*.08}s">${plant(k)}</span>`).join('')}</div>${BF}</div><div class="lgr"><h2 style="font-size:28px">${tr('Welcome to GREENOS')}</h2><div class="row"><span class="mut">${tr('Choose your language')}</span>${LANGS.map(l=>`<button class="chip ${S.lang==l[0]?'on':''}" data-act="setlang" data-v="${l[0]}">${l[1]}</button>`).join('')}</div><p class="mut" style="margin:0 0 6px">Sri Vanam Nurseries · live database. Choose how you want to enter.</p>${[['owner','raintree','Business owner','యజమాని','See everything: stock, sales, money and team'],['manager','areca','Manager','','Run one nursery: stock, sales and staff'],['reception','marigold','Receptionist','రిసెప్షనిస్ట్','Billing, quotations and customers'],['worker','sprout','Nursery worker','నర్సరీ కార్మికుడు',"Today's tasks on a simple phone screen"]].map(r=>`<button class="rl" data-act="enter" data-v="${r[0]}"><span class="a">${plant(r[1])}</span><span class="tx"><b>${tr(r[2])}</b><small>${tr(r[4])}</small></span>${ic('chev')}</button>`).join('')}<details style="margin-top:4px"><summary class="mut" style="cursor:pointer">Or sign in with mobile number &amp; OTP / PIN (demo PIN: 1234)</summary><form data-sub="otplogin" class="g" style="gap:8px;margin-top:8px"><div class="row"><input id="lgmob" name="mobile" placeholder="9848000001 (Owner) .. 04 (Worker)" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button type="button" class="btn" data-act="reqotp">Send OTP</button></div><div class="row"><input name="code" placeholder="Enter 4-digit OTP or PIN 1234" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button class="btn pri">Sign in</button></div></form></details></div>`;el.className='on';$('#login .rl').focus()}
+function login(){const el=$('#login');el.innerHTML=`<div class="lgl"><div class="sunr"></div><div class="lgt"><div class="logo" style="padding:0">${$('.side .logo').innerHTML}</div><h1>A nursery you can <br>run from one screen.</h1><p>Plants, sales, customers and your team, together.</p></div><div class="bench" aria-hidden="true" style="left:0;right:0;max-width:100%;justify-content:center;-webkit-mask-image:none;mask-image:none;transform:scale(1.45);transform-origin:50% 100%">${[['coconut',170],['areca',130],['hibiscus',110],['monstera',124],['rose',104],['raintree',180],['orchid',104],['bougain',116],['banana',150]].map(([k,w],i)=>`<span style="width:${w}px;animation-delay:${i*.08}s">${plant(k)}</span>`).join('')}</div>${BF}</div><div class="lgr"><h2 style="font-size:28px">${tr('Welcome to GREENOS')}</h2><div class="row"><span class="mut">${tr('Choose your language')}</span>${LANGS.map(l=>`<button class="chip ${S.lang==l[0]?'on':''}" data-act="setlang" data-v="${l[0]}">${l[1]}</button>`).join('')}</div><p class="mut" style="margin:0 0 6px">Sri Vanam Nurseries · live database. Choose how you want to enter.</p>${[['owner','raintree','Business owner','యజమాని','See everything: stock, sales, money and team'],['manager','areca','Manager','','Run one nursery: stock, sales and staff'],['reception','marigold','Receptionist','రిసెప్షనిస్ట్','Billing, quotations and customers'],['worker','sprout','Nursery worker','నర్సరీ కార్మికుడు',"Today's tasks on a simple phone screen"]].map(r=>`<button class="rl" data-act="enter" data-v="${r[0]}"><span class="a">${plant(r[1])}</span><span class="tx"><b>${tr(r[2])}</b><small>${tr(r[4])}</small></span>${ic('chev')}</button>`).join('')}<details style="margin-top:4px"><summary class="mut" style="cursor:pointer">Or sign in with mobile number &amp; OTP / PIN (demo PIN: 1234)</summary><form data-sub="otplogin" class="g" style="gap:8px;margin-top:8px"><div class="row"><input id="lgmob" name="mobile" placeholder="9848000001 (Owner) .. 04 (Worker)" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button type="button" class="btn" data-act="reqotp">Send OTP</button></div><div class="row"><input name="code" placeholder="Enter 4-digit OTP or PIN 1234" required style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><button class="btn pri">Sign in</button></div></form></details></div>`;el.className='on';$('#login .rl').focus()}
 const shrink=f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res(r.result);im.src=r.result};r.readAsDataURL(f)});
 function addCart(id,d=1){const p=P[id];if(!p)return;const c=S.cart.find(x=>x.id==id),n=(c?c.q:0)+d;if(n>av(p))return toast(`Only ${av(p)} ${p.n} can be sold. ${p.res?p.res+' are reserved for other customers.':''}`,1);if(n<=0)S.cart=S.cart.filter(x=>x.id!=id);else if(c)c.q=n;else S.cart.push({id,q:n});return 1}
 const form=(title,sub,fields,name,extra='')=>hd(title,sub)+`<form data-sub="${name}" ${extra} class="g" style="gap:12px">${fields}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`;
@@ -779,7 +813,7 @@ const A={close,
  tour:()=>{if(S.route!='overview'){location.hash='overview';setTimeout(()=>tour(),400)}else{$('#main').scrollTop=0;tour()}},tournext:d=>tour(+d.i),tourend:()=>tour(99),
  combo:d=>{const c=COMBO[d.i];for(const [id,q] of c[2])if(!addCart(id,q))return rr();if(!S.combos.includes(+d.i))S.combos.push(+d.i);rr();toast(c[0]+' added. You save ₹'+c[3])},
  inv:d=>{const l=S.last;if(!l)return;const L=(a,b)=>a.padEnd(Math.max(1,34-b.length))+b,ln='-'.repeat(34);
-  open(hd('Invoice '+l.no,'GST tax invoice & thermal receipt.')+`<div class="row"><button class="chip ${d.v=='a4'?'on':''}" data-act="inv" data-v="a4">A4 GST invoice</button><button class="chip ${d.v=='th'?'on':''}" data-act="inv" data-v="th">Thermal receipt</button><button class="btn" style="margin-left:auto" data-act="printdoc">Print</button><button class="btn" data-act="wainv">${ic('send')} WhatsApp</button></div>`+(d.v=='a4'?`<div class="paper"><div class="row sp" style="align-items:flex-start"><div><h2 style="color:var(--forest)">Sri Vanam Nurseries</h2><div class="mut">Kadiyam, East Godavari, Andhra Pradesh<br>GSTIN 37XXXXX0000X1Z5 (sample)</div></div><div style="text-align:right"><b style="font:800 20px var(--fd)">TAX INVOICE</b><div class="mut">${l.no}<br>${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div></div></div><p style="margin:14px 0 8px"><span class="mut">Billed to</span> <b>${esc(l.cu)}</b> · <span class="mut">Paid by</span> <b>${l.pay}</b></p><div class="tw" style="margin:0;border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${l.it.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b></td><td>${x.q}</td><td>${inr(x.p)}</td><td>${inr(x.p*x.q)}</td></tr>`).join('')}</tbody></table></div><div class="tot" style="max-width:270px;margin:14px 0 0 auto"><span>Subtotal</span><span>${inr(l.sub)}</span>${l.off?`<span>Offer savings</span><span>− ${inr(l.off)}</span>`:''}${l.dc?`<span>Discount ${l.disc}%</span><span>− ${inr(l.dc)}</span>`:''}<span>Tax 5%</span><span>${inr(l.tax)}</span><span class="gt">Total paid</span><span class="gt">${inr(l.tot)}</span></div><p class="mut" style="margin:14px 0 0">Thank you for buying from us. Plants are living goods: please water on the day of purchase.</p></div>`:`<pre class="thm">${esc(['       SRI VANAM NURSERIES','   Kadiyam, East Godavari, AP',ln,L(l.no,'05 Dec 2026'),L('Customer',l.cu.slice(0,22)),ln,...l.it.map(x=>L((x.n.slice(0,16)+' x'+x.q),inr(x.p*x.q))),ln,L('Subtotal',inr(l.sub)),...(l.off?[L('Offer savings','-'+inr(l.off))]:[]),...(l.dc?[L('Discount '+l.disc+'%','-'+inr(l.dc))]:[]),L('Tax 5%',inr(l.tax)),L('TOTAL ('+l.pay+')',inr(l.tot)),ln,'   Thank you. Water me today!'].join('\n'))}</pre>`),'md wide')},
+  open(hd('Invoice '+l.no,'GST tax invoice & thermal receipt.')+`<div class="row"><button class="chip ${d.v=='a4'?'on':''}" data-act="inv" data-v="a4">A4 GST invoice</button><button class="chip ${d.v=='th'?'on':''}" data-act="inv" data-v="th">Thermal receipt</button><button class="btn" style="margin-left:auto" data-act="printdoc">Print</button><button class="btn" data-act="wainv">${ic('send')} WhatsApp</button></div>`+(d.v=='a4'?`<div class="paper"><div class="row sp" style="align-items:flex-start"><div><h2 style="color:var(--forest)">Sri Vanam Nurseries</h2><div class="mut">Kadiyam, East Godavari, Andhra Pradesh<br>GSTIN 37XXXXX0000X1Z5 (sample)</div></div><div style="text-align:right"><b style="font:800 20px var(--fd)">TAX INVOICE</b><div class="mut">${l.no}<br>${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div></div></div><p style="margin:14px 0 8px"><span class="mut">Billed to</span> <b>${esc(l.cu)}</b> · <span class="mut">Paid by</span> <b>${l.pay}</b></p><div class="tw full" style="margin:0;border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${l.it.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b></td><td>${x.q}</td><td>${inr(x.p)}</td><td>${inr(x.p*x.q)}</td></tr>`).join('')}</tbody></table></div><div class="tot" style="max-width:270px;margin:14px 0 0 auto"><span>Subtotal</span><span>${inr(l.sub)}</span>${l.off?`<span>Offer savings</span><span>− ${inr(l.off)}</span>`:''}${l.dc?`<span>Discount ${l.disc}%</span><span>− ${inr(l.dc)}</span>`:''}<span>Tax 5%</span><span>${inr(l.tax)}</span><span class="gt">Total paid</span><span class="gt">${inr(l.tot)}</span></div><p class="mut" style="margin:14px 0 0">Thank you for buying from us. Plants are living goods: please water on the day of purchase.</p></div>`:`<pre class="thm">${esc(['       SRI VANAM NURSERIES','   Kadiyam, East Godavari, AP',ln,L(l.no,'05 Dec 2026'),L('Customer',l.cu.slice(0,22)),ln,...l.it.map(x=>L((x.n.slice(0,16)+' x'+x.q),inr(x.p*x.q))),ln,L('Subtotal',inr(l.sub)),...(l.off?[L('Offer savings','-'+inr(l.off))]:[]),...(l.dc?[L('Discount '+l.disc+'%','-'+inr(l.dc))]:[]),L('Tax 5%',inr(l.tax)),L('TOTAL ('+l.pay+')',inr(l.tot)),ln,'   Thank you. Water me today!'].join('\n'))}</pre>`),'md wide')},
  wainv:async()=>{const l=S.last;if(!l)return;try{const r=await api('/api/messages/send',{method:'POST',body:JSON.stringify({channel:'whatsapp',recipient:l.cu,templateName:'Invoice PDF',body:`Thank you ${l.cu}. Your invoice ${l.no} for ${inr(l.tot)} (${l.pay}) is ready.`,refCode:l.no})});toast('Invoice queued on WhatsApp · '+r.status)}catch(e){toast(e.message,1)}},
  label:d=>{const p=P[d.id],card=`<div class="lbl"><div class="lv">${art(p)}</div><div><b>${esc(p.n)}</b><span class="te">${p.te}</span><em>${p.sci}</em><div class="row" style="gap:12px;margin:6px 0;font-size:14px"><span class="row" style="gap:4px">${ic('sun',15)} ${p.sun}</span><span class="row" style="gap:4px">${ic('drop',15)} ${p.wat} water</span></div><div class="price">${inr(p.price)}</div></div>${qr(p.code)}<small>Sri Vanam Nurseries · ${p.code} · Scan the code for the care guide</small></div>`;open(hd('Plant care label','Print it and tie it to the pot. 90 × 55 mm.')+card+`<div class="row" style="justify-content:flex-end"><button class="btn" data-act="plant" data-id="${p.id}">Back</button><button class="btn" data-act="labelsheet" data-id="${p.id}">8-label sheet</button><button class="btn pri" data-act="printdoc">Print label</button></div>`,'md')},
  labelsheet:d=>{const p=P[d.id],card=`<div class="lbl"><div class="lv">${art(p)}</div><div><b>${esc(p.n)}</b><span class="te">${p.te}</span><em>${p.sci}</em><div class="row" style="gap:12px;margin:6px 0;font-size:14px"><span class="row" style="gap:4px">${ic('sun',15)} ${p.sun}</span><span class="row" style="gap:4px">${ic('drop',15)} ${p.wat} water</span></div><div class="price">${inr(p.price)}</div></div>${qr(p.code)}<small>Sri Vanam Nurseries · ${p.code}</small></div>`;open(hd('A4 Print Sheet · 8 Care Labels',p.n)+`<div class="g g2">${Array.from({length:8},()=>card).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-act="label" data-id="${p.id}">Single label</button><button class="btn pri" data-act="printdoc">Print sheet</button></div>`,'md wide')},
@@ -787,6 +821,9 @@ const A={close,
  enqsend:async()=>{try{await api('/api/shop/enquiry',{method:'POST',body:JSON.stringify({n:'Shop enquiry · +91 98xxx xx210',d:S.enq.map(i=>P[i].n).join(', '),src:'WhatsApp',val:S.enq.reduce((a,i)=>a+P[i].price,0)})});S.enq=[];await hydrate();rr();toast('Enquiry sent on WhatsApp. A new lead is saved in CRM.')}catch(e){toast(e.message,1)}},
  lang:()=>{S.lang=S.lang=='te'?'en':'te';rr();toast(S.lang=='te'?'Menu is now in Telugu':'Menu is now in English')},
  menu:()=>$('#side').classList.toggle('open'),
+ msearch:()=>{const b=document.body.classList.toggle('m-srch');document.body.classList.remove('m-flt');$('#msb')?.classList.toggle('on',b);$('#mfb')?.classList.remove('on');if(b)setTimeout(()=>$('#gs')?.focus(),50)},
+ mfilters:()=>{const b=document.body.classList.toggle('m-flt');document.body.classList.remove('m-srch');$('#mfb')?.classList.toggle('on',b);$('#msb')?.classList.remove('on')},
+ movtab:d=>{S.movTab=d.v;rr()},
  soon:d=>toast(d.v),
  rng:d=>{S.rng=d.v;rr()},cat:d=>{S.cat=d.v;S.sub='';rr()},sub:d=>{S.sub=d.v;rr()},it:d=>{S.it=d.v;rr()},crm:d=>{S.crm=d.v;rr()},clr:()=>{S.q='';S.cat='All';rr()},
  nur:d=>{S.nur=+d.v;$('#nur').value=d.v;location.hash='overview';rr()},
@@ -852,8 +889,8 @@ const CG={
 /* ---------- wiring ---------- */
 function nav(){$('#nav').innerHTML=NAV.map(([g,l])=>{const v=l.filter(x=>can(x[0]));return v.length?`<div class="ng"><div class="nh">${tr(g)}</div>${v.map(([k,t,i])=>`<a href="#${k}" class="${k==S.route?'on':''}" ${k==S.route?'aria-current="page"':''}>${ic(i,20)}${tr(t)}</a>`).join('')}</div>`:''}).join('');
  $('#bn').innerHTML=[['overview','home','Home'],['catalog','leaf','Plants'],['pos','cart','Sell'],['care','drop','Care']].map(b=>`<a href="#${b[0]}" class="${S.route==b[0]?'on':''}">${ic(b[1],22)}${tr(b[2])}</a>`).join('')+`<button data-act="menu">${ic('menu',22)}${tr('Menu')}</button>`;$('#lng').value=S.lang}
-function rr(){const k=S.route;nav();$('#crumb').innerHTML=`GREENOS / ${ALL[k][1]} / <b>${ALL[k][0]}</b>`;$('#view').innerHTML=!can(k)?locked(k):V[k]?V[k]():gen(k);updateBell()}
-function go(){let k=location.hash.slice(1);if(!ALL[k])k=ROLE[S.role]?ROLE[S.role][0]:'overview';if(k!=S.route){S.gq='';if(!(k=='catalog'&&S.keep)){S.q='';S.cat='All'}S.keep=0}S.route=k;rr();$('#main').scrollTop=0;$('#side').classList.remove('open');const v=$('#view');v.style.animation='none';v.offsetWidth;v.style.animation=''}
+function rr(){const k=S.route;nav();$('#crumb').innerHTML=`GREENOS / ${ALL[k][1]} / <b>${ALL[k][0]}</b>`;if($('#mtitle'))$('#mtitle').textContent=tr(ALL[k][0]);$('#view').innerHTML=!can(k)?locked(k):V[k]?V[k]():gen(k);updateBell()}
+function go(){let k=location.hash.slice(1);if(!ALL[k])k=ROLE[S.role]?ROLE[S.role][0]:'overview';if(k!=S.route){S.gq='';if(!(k=='catalog'&&S.keep)){S.q='';S.cat='All'}S.keep=0;document.body.classList.remove('m-srch','m-flt');$('#msb')?.classList.remove('on');$('#mfb')?.classList.remove('on')}S.route=k;rr();$('#main').scrollTop=0;$('#side').classList.remove('open');const v=$('#view');v.style.animation='none';v.offsetWidth;v.style.animation=''}
 document.addEventListener('click',e=>{if(e.target.id=='ov')return close();const sm=e.target.closest('#nav summary');if(sm){const d=sm.parentNode;setTimeout(()=>d.open?S.og.add(d.dataset.g):S.og.delete(d.dataset.g))}const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el.dataset,el)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){close();tour(99)}if(e.key=='Enter'&&e.target.matches('tr[data-act]'))e.target.click()});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(!el)return;S[el.dataset.inp]=el.value;const id=el.id;rr();const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}});
@@ -863,7 +900,7 @@ let drag=null;document.addEventListener('dragstart',e=>{const c=e.target.closest
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.kc');if(c&&drag!=null){e.preventDefault();c.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.kc');c&&c.classList.remove('over')});
 document.addEventListener('drop',async e=>{const c=e.target.closest&&e.target.closest('.kc');if(c&&drag!=null){e.preventDefault();const id=+drag,st=c.dataset.st;drag=null;const l=LEADS.find(x=>x.id==id);if(l){try{await api(`/api/leads/${id}`,{method:'PATCH',body:JSON.stringify({stage:st})});l.st=st;toast(l.n+' moved to '+st);rr()}catch(err){toast(err.message,1)}}}});
-$('#menu').innerHTML=ic('menu');$('#who').innerHTML=ic('user');$('#sic').innerHTML=ic('search',16);$('#bell').insertAdjacentHTML('afterbegin',ic('bell'));
+$('#menu').innerHTML=ic('menu');$('#who').innerHTML=ic('user');$('#sic').innerHTML=ic('search',16);$('#msb').innerHTML=ic('search',18);$('#mfb').innerHTML=ic('slid',18);$('#bell').insertAdjacentHTML('afterbegin',ic('bell'));
 $('#gs').addEventListener('keydown',e=>{if(e.key=='Enter'){S.q=e.target.value;S.cat='All';S.keep=1;if(S.route=='catalog')rr();else location.hash='catalog';e.target.value=''}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id==='cq'&&S.route==='pos'){const code=e.target.value.trim().toUpperCase();const m=P.find(p=>p.code.toUpperCase()===code);if(m&&addCart(m.id,1)){S.q='';rr();toast('Scanned '+m.n+' into bill')}}});
 $('#nur').addEventListener('change',async e=>{S.nur=+e.target.value;try{await hydrate();fetchWeather()}catch(err){}rr();toast('Showing '+NUR[S.nur])});
