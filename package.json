@@ -1,0 +1,14 @@
+{
+  "name": "greenos-nursery-erp",
+  "version": "1.0.0",
+  "description": "GREENOS Nursery ERP — Fullstack application with SQLite backend and exact botanical UI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node -e \"require('./db/seed').initDb({ reset: true })\"",
+    "test": "node --test tests/api.test.js"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

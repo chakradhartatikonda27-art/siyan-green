@@ -1,0 +1,7 @@
+node_modules/
+.env
+.vercel
+data/*.db-wal
+data/*.db-shm
+data/backups/
+.DS_Store
