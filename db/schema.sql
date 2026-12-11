@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS plants (
   trk TEXT NOT NULL DEFAULT 'Batch',
   code TEXT NOT NULL UNIQUE,
   loc TEXT NOT NULL DEFAULT 'KDM-Z1-B1-R01',
+  descr TEXT NOT NULL DEFAULT '',
   img TEXT
 );
 
@@ -299,7 +300,8 @@ CREATE TABLE IF NOT EXISTS plant_variants (
   replenishment_days INTEGER NOT NULL DEFAULT 7,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  UNIQUE(plant_id, bag_size),
+  updated_at TEXT NOT NULL DEFAULT ''
+  ,UNIQUE(plant_id, bag_size),
   FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE
 );
 
@@ -346,6 +348,7 @@ CREATE TABLE IF NOT EXISTS variant_images (
   bag_size TEXT NOT NULL,
   image_url TEXT NOT NULL,
   caption TEXT NOT NULL DEFAULT '',
+  is_primary INTEGER NOT NULL DEFAULT 0,
   uploaded_by TEXT NOT NULL DEFAULT 'Owner',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE,

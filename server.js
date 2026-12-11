@@ -430,7 +430,7 @@ function createApp(options = {}) {
       pnsMap[r.plant_id][r.nursery_id] = { stock: r.stock, res: r.res };
     }
 
-    const vImgRows = db.prepare('SELECT * FROM variant_images ORDER BY id DESC').all();
+    const vImgRows = db.prepare('SELECT * FROM variant_images ORDER BY is_primary DESC, id DESC').all();
     const vImgMap = {};
     for (const im of vImgRows) {
       if (!vImgMap[im.variant_id]) vImgMap[im.variant_id] = [];
@@ -458,6 +458,7 @@ function createApp(options = {}) {
         reorder_qty: v.reorder_qty,
         preferred_supplier: v.preferred_supplier,
         replenishment_days: v.replenishment_days,
+        updated_at: v.updated_at || v.created_at || '',
         active: !!v.active,
         stockStatus: st.status,
         expectedRestockDate: st.expectedRestockDate,
@@ -477,6 +478,7 @@ function createApp(options = {}) {
         sub: p.sub,
         ty: p.ty,
         col: p.col || undefined,
+        descr: p.descr || '',
         price: isWorker ? null : p.price,
         stock: nurEntry ? nurEntry.stock : p.stock,
         res: nurEntry ? nurEntry.res : p.res,
@@ -876,48 +878,101 @@ function createApp(options = {}) {
       const body = await readBody(req);
       const name = String(body.n || body.name || '').trim();
       const cat = String(body.cat || 'Indoor').trim();
-      const price = Number(body.price);
-      const stock = Math.max(0, Math.round(Number(body.stock || 0)));
-      if (!name || !(price > 0)) return sendJson(res, 400, { error: 'Valid plant name and selling price are required.' });
+      const basePrice = Number(body.price);
+      const baseStock = Math.max(0, Math.round(Number(body.stock || 0)));
+      if (!name || !(basePrice > 0)) return sendJson(res, 400, { error: 'Valid plant name and selling price are required.' });
+
+      const bagDefault = normalizeBagSize(body.bagSize || '11x11') || '11x11';
+      const loadDefault = Math.max(0, Number(body.loadingCharge ?? 10));
+      const rawExtra = Array.isArray(body.variants) ? body.variants : [];
+      const varSpecs = [];
+      const seenBags = new Set();
+      const pushSpec = (bagRaw, pr, ld, sk) => {
+        const b = normalizeBagSize(bagRaw || '11x11') || '11x11';
+        if (seenBags.has(b) || !(Number(pr) > 0)) return;
+        seenBags.add(b);
+        varSpecs.push({ bag: b, price: Number(pr), loading: Math.max(0, Number(ld || 0)), stock: Math.max(0, Math.round(Number(sk || 0))) });
+      };
+      pushSpec(bagDefault, basePrice, loadDefault, baseStock);
+      for (const rv of rawExtra) pushSpec(rv.bagSize, rv.price, rv.loadingCharge, rv.stock);
+      const totalStock = varSpecs.reduce((a, v) => a + v.stock, 0);
 
       const maxRow = db.prepare('SELECT COALESCE(MAX(id), -1) AS m FROM plants').get();
       const id = maxRow.m + 1;
       const code = nextPlantCode(id);
       const loc = 'KDM-Z5-B1-R01';
-      const sci = String(body.sci || 'Scientific name to add');
+      const sci = String(body.sci || 'Botanical name pending').trim();
+      const descr = String(body.descr || '').trim();
       const te = String(body.te || '');
 
+      let imgUrl = null;
+      if (body.photoDataUrl) {
+        imgUrl = saveDataUrlImage(uploadsDir, `plant-${id}-${Date.now()}`, body.photoDataUrl);
+      }
+
       db.exec('BEGIN');
+      let firstVarId = null;
       try {
-        db.prepare('INSERT INTO plants (id, name, sci, te, cat, sub, ty, col, price, stock, res, min_stock, sun, wat, height, pot, trk, code, loc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 50, ?, ?, ?, ?, ?, ?, ?)').run(
-          id, name, sci, te, cat, cat, 'sprout', null, price, stock, 'Partial', 'Medium', '—', '—', 'Batch', code, loc
+        db.prepare('INSERT INTO plants (id, name, sci, te, cat, sub, ty, col, price, stock, res, min_stock, sun, wat, height, pot, trk, code, loc, descr, img) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 50, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+          id, name, sci, te, cat, cat, 'sprout', null, varSpecs[0].price, totalStock, 'Partial', 'Medium', '—', varSpecs[0].bag, 'Batch', code, loc, descr, imgUrl
         );
-        const bag = normalizeBagSize(body.bagSize || '11x11') || '11x11';
-        const loadChg = Math.max(0, Number(body.loadingCharge ?? 10));
-        const sku = `${code.replace(/[^A-Z0-9]/gi, '')}-${bag.toUpperCase()}`;
-        const vInfo = db.prepare(`INSERT INTO plant_variants (plant_id, bag_size, sku, price, loading_charge, stock, res, min_stock, max_stock, reorder_qty, preferred_supplier, replenishment_days, active)
-          VALUES (?, ?, ?, ?, ?, ?, 0, 50, ?, 100, 'Konaseema Seedlings', 7, 1)`).run(id, bag, sku, price, loadChg, stock, Math.max(200, stock * 2));
-        db.prepare(`INSERT INTO variant_pricing_history (variant_id, plant_id, bag_size, old_price, new_price, old_loading, new_loading, changed_by, reason)
-          VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'Initial plant creation')`).run(vInfo.lastInsertRowid, id, bag, price, loadChg, actor);
+        const insVar = db.prepare(`INSERT INTO plant_variants (plant_id, bag_size, sku, price, loading_charge, stock, res, min_stock, max_stock, reorder_qty, preferred_supplier, replenishment_days, active, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, 0, 50, ?, 100, 'Konaseema Seedlings', 7, 1, datetime('now'))`);
+        const insHist = db.prepare(`INSERT INTO variant_pricing_history (variant_id, plant_id, bag_size, old_price, new_price, old_loading, new_loading, changed_by, reason)
+          VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'Initial plant creation')`);
+        for (const sp of varSpecs) {
+          const sku = `${code.replace(/[^A-Z0-9]/gi, '')}-${sp.bag.toUpperCase()}`;
+          const vInfo = insVar.run(id, sp.bag, sku, sp.price, sp.loading, sp.stock, Math.max(200, sp.stock * 2));
+          const vid = Number(vInfo.lastInsertRowid);
+          if (!firstVarId) firstVarId = vid;
+          insHist.run(vid, id, sp.bag, sp.price, sp.loading, actor);
+        }
+        if (imgUrl && firstVarId) {
+          db.prepare('INSERT INTO variant_images (plant_id, variant_id, bag_size, image_url, caption, is_primary, uploaded_by) VALUES (?, ?, ?, ?, ?, 1, ?)').run(
+            id, firstVarId, varSpecs[0].bag, imgUrl, `${name} (${formatBagSize(varSpecs[0].bag)})`, actor
+          );
+        }
         const nurseries = db.prepare('SELECT id FROM nurseries').all();
         const insPns = db.prepare('INSERT INTO plant_nursery_stock (plant_id, nursery_id, stock, res) VALUES (?, ?, ?, 0)');
-        nurseries.forEach((n, idx) => insPns.run(id, n.id, idx === 0 ? stock : 0));
-        if (stock > 0) {
-          db.prepare('INSERT INTO stock_ledger (plant_id, when_label, entry_type, qty, by_user, note) VALUES (?, ?, ?, ?, ?, ?)').run(
-            id, 'Today, ' + nowLabel(), 'Stock receipt', stock, actor, 'Opening stock'
+        nurseries.forEach((n, idx) => insPns.run(id, n.id, idx === 0 ? totalStock : 0));
+        if (totalStock > 0) {
+          db.prepare('INSERT INTO stock_ledger (plant_id, variant_id, bag_size, when_label, entry_type, qty, by_user, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+            id, firstVarId, varSpecs[0].bag, 'Today, ' + nowLabel(), 'Stock receipt', totalStock, actor, 'Opening stock'
           );
         }
         db.exec('COMMIT');
-        let img = null;
-        if (!options.disableAutoImageFetch) {
+        let img = imgUrl;
+        if (!img && !options.disableAutoImageFetch) {
           img = await fetchImageForPlant({ id, name, sci }, uploadsDir);
           if (img) db.prepare('UPDATE plants SET img = ? WHERE id = ?').run(img, id);
         }
-        return sendJson(res, 201, { ok: true, id, img });
+        return sendJson(res, 201, { ok: true, id, code, img });
       } catch (e) {
         db.exec('ROLLBACK');
         throw e;
       }
+    }
+
+    const plantPatchMatch = /^\/api\/plants\/(\d+)$/.exec(pathname);
+    if (method === 'PATCH' && plantPatchMatch) {
+      if (!canAccess(role, 'catalog') || role === 'worker' || role === 'reception') {
+        return sendJson(res, 403, { error: 'Only owners or managers can edit plant details.' });
+      }
+      const plantId = Number(plantPatchMatch[1]);
+      const p = db.prepare('SELECT * FROM plants WHERE id = ?').get(plantId);
+      if (!p) return sendJson(res, 404, { error: 'Plant not found.' });
+      const body = await readBody(req);
+      const nextName = String(body.name ?? body.n ?? p.name).trim() || p.name;
+      const nextSci = String(body.sci ?? p.sci).trim();
+      const nextCat = String(body.cat ?? p.cat).trim() || p.cat;
+      const nextDescr = String(body.descr ?? p.descr ?? '').trim();
+      const nextSun = String(body.sun ?? p.sun).trim() || p.sun;
+      const nextWat = String(body.wat ?? p.wat).trim() || p.wat;
+      db.prepare('UPDATE plants SET name = ?, sci = ?, cat = ?, sub = ?, descr = ?, sun = ?, wat = ? WHERE id = ?').run(
+        nextName, nextSci, nextCat, nextCat, nextDescr, nextSun, nextWat, plantId
+      );
+      addHistory('catalog', p.code, `Updated details for ${nextName}`, actor);
+      return sendJson(res, 200, { ok: true, id: plantId });
     }
 
     if (method === 'POST' && pathname === '/api/plants/import') {
@@ -1144,7 +1199,7 @@ function createApp(options = {}) {
 
       db.exec('BEGIN');
       try {
-        db.prepare(`UPDATE plant_variants SET price = ?, loading_charge = ?, active = ?, min_stock = ?, max_stock = ?, reorder_qty = ?, preferred_supplier = ?, replenishment_days = ? WHERE id = ?`).run(
+        db.prepare(`UPDATE plant_variants SET price = ?, loading_charge = ?, active = ?, min_stock = ?, max_stock = ?, reorder_qty = ?, preferred_supplier = ?, replenishment_days = ?, updated_at = datetime('now') WHERE id = ?`).run(
           nextPrice, nextLoading, nextActive, nextMin, nextMax, nextReorder, nextSup, nextDays, variantId
         );
         if (nextPrice !== v.price || nextLoading !== v.loading_charge) {
@@ -1228,13 +1283,42 @@ function createApp(options = {}) {
       const suffix = `${Date.now()}-${Math.floor(Math.random() * 999)}`;
       const url = saveDataUrlImage(uploadsDir, `var-${v.plant_id}-${v.bag_size.replace(/[^a-z0-9]/gi, '')}-${suffix}`, body.dataUrl);
       if (!url) return sendJson(res, 400, { error: 'Invalid image data.' });
-      const info = db.prepare('INSERT INTO variant_images (plant_id, variant_id, bag_size, image_url, caption, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)').run(
-        v.plant_id, variantId, v.bag_size, url, String(body.caption || `${formatBagSize(v.bag_size)} reference`), actor
+      const hasAny = db.prepare('SELECT 1 FROM variant_images WHERE variant_id = ? LIMIT 1').get(variantId);
+      const isPrim = body.isPrimary || !hasAny ? 1 : 0;
+      if (isPrim) {
+        db.prepare('UPDATE variant_images SET is_primary = 0 WHERE variant_id = ?').run(variantId);
+      }
+      const info = db.prepare('INSERT INTO variant_images (plant_id, variant_id, bag_size, image_url, caption, is_primary, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        v.plant_id, variantId, v.bag_size, url, String(body.caption || `${formatBagSize(v.bag_size)} reference`), isPrim, actor
       );
       return sendJson(res, 201, {
         ok: true,
-        image: { id: Number(info.lastInsertRowid), plant_id: v.plant_id, variant_id: variantId, bag_size: v.bag_size, image_url: url, caption: String(body.caption || '') }
+        image: { id: Number(info.lastInsertRowid), plant_id: v.plant_id, variant_id: variantId, bag_size: v.bag_size, image_url: url, is_primary: isPrim, caption: String(body.caption || '') }
       });
+    }
+
+    const varImgPrimMatch = /^\/api\/variant-images\/(\d+)\/primary$/.exec(pathname);
+    if (method === 'POST' && varImgPrimMatch) {
+      if (!canAccess(role, 'catalog')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const imgId = Number(varImgPrimMatch[1]);
+      const im = db.prepare('SELECT * FROM variant_images WHERE id = ?').get(imgId);
+      if (!im) return sendJson(res, 404, { error: 'Photo not found.' });
+      db.prepare('UPDATE variant_images SET is_primary = 0 WHERE variant_id = ?').run(im.variant_id);
+      db.prepare('UPDATE variant_images SET is_primary = 1 WHERE id = ?').run(imgId);
+      return sendJson(res, 200, { ok: true, id: imgId, variantId: im.variant_id });
+    }
+
+    const varImgReplMatch = /^\/api\/variant-images\/(\d+)\/replace$/.exec(pathname);
+    if (method === 'POST' && varImgReplMatch) {
+      if (!canAccess(role, 'catalog')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const imgId = Number(varImgReplMatch[1]);
+      const im = db.prepare('SELECT * FROM variant_images WHERE id = ?').get(imgId);
+      if (!im) return sendJson(res, 404, { error: 'Photo not found.' });
+      const body = await readBody(req);
+      const url = saveDataUrlImage(uploadsDir, `var-${im.plant_id}-${im.bag_size.replace(/[^a-z0-9]/gi, '')}-${Date.now()}`, body.dataUrl);
+      if (!url) return sendJson(res, 400, { error: 'Invalid image data.' });
+      db.prepare('UPDATE variant_images SET image_url = ?, caption = ? WHERE id = ?').run(url, String(body.caption || im.caption), imgId);
+      return sendJson(res, 200, { ok: true, id: imgId, image_url: url });
     }
 
     const varImgDelMatch = /^\/api\/variant-images\/(\d+)$/.exec(pathname);
@@ -1471,14 +1555,14 @@ function createApp(options = {}) {
       db.exec('BEGIN');
       try {
         if (targetVariant) {
-          db.prepare('UPDATE plant_variants SET stock = stock + ? WHERE id = ?').run(sg * qty, targetVariant.id);
+          db.prepare("UPDATE plant_variants SET stock = stock + ?, updated_at = datetime('now') WHERE id = ?").run(sg * qty, targetVariant.id);
           syncPlantFromVariants(plantId);
           checkVariantLowStockAlert(targetVariant.id);
         } else {
           const vars = db.prepare('SELECT * FROM plant_variants WHERE plant_id = ? ORDER BY id ASC').all(plantId);
           if (vars.length) {
             if (sg > 0) {
-              db.prepare('UPDATE plant_variants SET stock = stock + ? WHERE id = ?').run(qty, vars[0].id);
+              db.prepare("UPDATE plant_variants SET stock = stock + ?, updated_at = datetime('now') WHERE id = ?").run(qty, vars[0].id);
             } else {
               let rem = qty;
               for (const v of vars) {
@@ -2524,8 +2608,12 @@ function createApp(options = {}) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
     } catch (err) {
+      const rawMsg = String(err && err.message ? err.message : '');
+      if (/UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(rawMsg)) {
+        return sendJson(res, 409, { error: 'A duplicate plant code, SKU, or record already exists. Please use a unique value.' });
+      }
       const status = err.status || 500;
-      sendJson(res, status, { error: err.message || 'Internal server error' });
+      sendJson(res, status, { error: status >= 500 ? 'Something went wrong while saving. Please try again.' : (rawMsg || 'Request failed.') });
     }
   };
 

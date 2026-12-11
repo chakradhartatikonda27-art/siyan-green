@@ -251,6 +251,9 @@ function migrateSchema(db) {
   ensureCol(db, 'stock_ledger', 'variant_id', 'INTEGER');
   ensureCol(db, 'stock_ledger', 'bag_size', "TEXT NOT NULL DEFAULT ''");
   ensureCol(db, 'stock_ledger', 'pot_id', 'INTEGER');
+  ensureCol(db, 'plants', 'descr', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'variant_images', 'is_primary', 'INTEGER NOT NULL DEFAULT 0');
+  ensureCol(db, 'plant_variants', 'updated_at', "TEXT NOT NULL DEFAULT ''");
 }
 
 function seedEnhancements(db) {

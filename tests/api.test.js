@@ -692,4 +692,66 @@ test('POST /api/plants and /api/plants/import generate unique plant codes withou
   });
   assert.equal(imp.status, 201);
   assert.equal(imp.body.added, 1);
+
+  // Multi-variant plant creation with sci, descr, photoDataUrl & PATCH metadata
+  const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const mv = await req('/api/plants', {
+    method: 'POST',
+    body: JSON.stringify({
+      n: 'Multi Palm',
+      sci: 'Chrysalidocarpus',
+      descr: 'Hardy patio palm',
+      cat: 'Palms',
+      bagSize: '11x11',
+      price: 180,
+      loadingCharge: 10,
+      stock: 40,
+      photoDataUrl: TINY_PNG,
+      variants: [{ bagSize: '15x15', price: 420, loadingCharge: 25, stock: 15 }]
+    })
+  });
+  assert.equal(mv.status, 201);
+  assert.ok(mv.body.code);
+
+  const patchP = await req(`/api/plants/${mv.body.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name: 'Multi Palm Plus', descr: 'Updated care guide' })
+  });
+  assert.equal(patchP.status, 200);
+
+  const bMv = (await req('/api/bootstrap')).body;
+  const createdP = bMv.plants.find(x => x.id === mv.body.id);
+  assert.equal(createdP.n, 'Multi Palm Plus');
+  assert.equal(createdP.descr, 'Updated care guide');
+  assert.equal(createdP.variants.length, 2);
+  assert.equal(createdP.stock, 55);
+
+  // Variant image primary & replace controls without affecting stock
+  const v1 = createdP.variants[0];
+  const img2 = await req(`/api/variants/${v1.id}/images`, {
+    method: 'POST',
+    body: JSON.stringify({ dataUrl: TINY_PNG, caption: 'Second angle' })
+  });
+  assert.equal(img2.status, 201);
+  const setPrim = await req(`/api/variant-images/${img2.body.image.id}/primary`, { method: 'POST' });
+  assert.equal(setPrim.status, 200);
+  const repl = await req(`/api/variant-images/${img2.body.image.id}/replace`, {
+    method: 'POST',
+    body: JSON.stringify({ dataUrl: TINY_PNG, caption: 'Replaced angle' })
+  });
+  assert.equal(repl.status, 200);
+
+  const bAfterImg = (await req('/api/bootstrap')).body;
+  const v1After = bAfterImg.plants.find(x => x.id === mv.body.id).variants.find(x => x.id === v1.id);
+  assert.equal(v1After.stock, v1.stock);
+  assert.equal(v1After.images[0].id, img2.body.image.id);
+  assert.equal(v1After.images[0].is_primary, 1);
+
+  // Duplicate SKU must return sanitized 409 (no raw SQLite constraint leak)
+  const dupSku = await req(`/api/plants/${mv.body.id}/variants`, {
+    method: 'POST',
+    body: JSON.stringify({ bagSize: '18x18', price: 650, sku: v1.sku })
+  });
+  assert.equal(dupSku.status, 409);
+  assert.ok(!/SQLITE_CONSTRAINT|UNIQUE constraint/i.test(dupSku.body.error));
 });
