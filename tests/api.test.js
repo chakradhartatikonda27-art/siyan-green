@@ -631,3 +631,41 @@ test('quotations separate workflow (no stock change until conversion), PDF/Excel
   const after15 = (await req('/api/bootstrap')).body.plants[0].variants.find(v => v.id === v15.id).stock;
   assert.equal(after15, before15 + 200);
 });
+
+test('POS manual loading charge override (per-item and bill-level)', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const b0 = (await req('/api/bootstrap')).body;
+  const v15 = b0.plants[0].variants.find(v => v.bag_size === '15x15');
+  assert.ok(v15);
+
+  // Per-item custom loading charge override (0 instead of default 25, or 65)
+  const itemOverride = await req('/api/pos/checkout', {
+    method: 'POST',
+    body: JSON.stringify({
+      items: [{ id: 0, variantId: v15.id, q: 2, loadingCharge: 65 }],
+      customer: 'Walk-in customer',
+      disc: 0,
+      pay: 'Cash',
+      nurseryId: 1
+    })
+  });
+  assert.equal(itemOverride.status, 201);
+  assert.equal(itemOverride.body.invoice.loadingTotal, 130);
+  assert.equal(itemOverride.body.invoice.sub, 930);
+
+  // Bill-level manualLoading override (e.g. negotiated flat loading ₹95 or ₹0)
+  const billOverride = await req('/api/pos/checkout', {
+    method: 'POST',
+    body: JSON.stringify({
+      items: [{ id: 0, variantId: v15.id, q: 2, loadingCharge: 25 }],
+      manualLoading: 0,
+      customer: 'Walk-in customer',
+      disc: 0,
+      pay: 'UPI',
+      nurseryId: 1
+    })
+  });
+  assert.equal(billOverride.status, 201);
+  assert.equal(billOverride.body.invoice.loadingTotal, 0);
+  assert.equal(billOverride.body.invoice.sub, 800);
+});

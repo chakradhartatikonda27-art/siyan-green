@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'greenos-pwa-v3';
+const CACHE_NAME = 'greenos-pwa-v4';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',

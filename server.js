@@ -1620,12 +1620,10 @@ function createApp(options = {}) {
             potQtyMap[pot.id] = nextPotQ;
           }
 
-          // Strict legacy compatibility vs variant pricing:
-          // When variantId/bagSize is passed, use variant price + variant loading + optional pot;
-          // when omitted (legacy call), use plant price + 0 loading unless explicitly variant-selected.
-          const calc = variant
-            ? calculateLinePricing({ plant: p, variant, pot, qty: q })
-            : calculateLinePricing({ plant: p, variant: null, pot, qty: q, customLoading: it.loadingCharge ?? 0 });
+          // Respect manual cashier loading charge override whenever provided, otherwise use variant default.
+          const hasManualLoad = it.loadingCharge !== undefined && it.loadingCharge !== null && it.loadingCharge !== '' && Number.isFinite(Number(it.loadingCharge));
+          const customLoad = hasManualLoad ? Math.max(0, Number(it.loadingCharge)) : (variant ? null : 0);
+          const calc = calculateLinePricing({ plant: p, variant, pot, qty: q, customLoading: customLoad });
 
           qtyMap[id] = (qtyMap[id] || 0) + q;
           plantSub += calc.plantSubtotal;
@@ -1646,6 +1644,11 @@ function createApp(options = {}) {
             p: calc.plantRate,
             unitTotal: calc.unitTotal
           });
+        }
+
+        const hasBillManualLoad = body.manualLoading !== undefined && body.manualLoading !== null && body.manualLoading !== '' && Number.isFinite(Number(body.manualLoading));
+        if (hasBillManualLoad) {
+          loadingTotal = Math.max(0, Number(body.manualLoading));
         }
 
         const subtotal = plantSub + potTotal + loadingTotal;
