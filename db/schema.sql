@@ -282,3 +282,111 @@ CREATE TABLE IF NOT EXISTS backups_log (
   created_by TEXT NOT NULL DEFAULT 'System',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS plant_variants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plant_id INTEGER NOT NULL,
+  bag_size TEXT NOT NULL,
+  sku TEXT NOT NULL UNIQUE,
+  price REAL NOT NULL,
+  loading_charge REAL NOT NULL DEFAULT 0,
+  stock INTEGER NOT NULL DEFAULT 0,
+  res INTEGER NOT NULL DEFAULT 0,
+  min_stock INTEGER NOT NULL DEFAULT 25,
+  max_stock INTEGER NOT NULL DEFAULT 500,
+  reorder_qty INTEGER NOT NULL DEFAULT 100,
+  preferred_supplier TEXT NOT NULL DEFAULT 'Konaseema Seedlings',
+  replenishment_days INTEGER NOT NULL DEFAULT 7,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(plant_id, bag_size),
+  FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS variant_pricing_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  variant_id INTEGER NOT NULL,
+  plant_id INTEGER NOT NULL,
+  bag_size TEXT NOT NULL,
+  old_price REAL,
+  new_price REAL NOT NULL,
+  old_loading REAL,
+  new_loading REAL NOT NULL,
+  changed_by TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (variant_id) REFERENCES plant_variants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS loading_charge_rules (
+  bag_size TEXT PRIMARY KEY,
+  default_loading_charge REAL NOT NULL DEFAULT 0,
+  descr TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS pots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  sku TEXT NOT NULL UNIQUE,
+  size_label TEXT NOT NULL DEFAULT '',
+  material TEXT NOT NULL DEFAULT 'Terracotta',
+  price REAL NOT NULL,
+  loading_charge REAL NOT NULL DEFAULT 0,
+  stock INTEGER NOT NULL DEFAULT 0,
+  res INTEGER NOT NULL DEFAULT 0,
+  min_stock INTEGER NOT NULL DEFAULT 50,
+  compatible_bags TEXT NOT NULL DEFAULT '8x9,9x10,11x11,13x13,15x15',
+  active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS variant_images (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plant_id INTEGER NOT NULL,
+  variant_id INTEGER NOT NULL,
+  bag_size TEXT NOT NULL,
+  image_url TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  uploaded_by TEXT NOT NULL DEFAULT 'Owner',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE,
+  FOREIGN KEY (variant_id) REFERENCES plant_variants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS image_share_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER,
+  customer_name TEXT NOT NULL,
+  plant_id INTEGER NOT NULL,
+  variant_id INTEGER,
+  bag_size TEXT NOT NULL,
+  channel TEXT NOT NULL,
+  recipient TEXT NOT NULL DEFAULT '',
+  image_ids_json TEXT NOT NULL DEFAULT '[]',
+  shared_by TEXT NOT NULL DEFAULT 'Owner',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS document_imports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  filename TEXT NOT NULL,
+  file_type TEXT NOT NULL DEFAULT 'csv',
+  raw_text TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Parsed',
+  quotation_id TEXT,
+  created_by TEXT NOT NULL DEFAULT 'Owner',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS import_match_results (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  import_id INTEGER NOT NULL,
+  raw_plant TEXT NOT NULL,
+  raw_bag_size TEXT NOT NULL DEFAULT '',
+  qty INTEGER NOT NULL DEFAULT 1,
+  matched_plant_id INTEGER,
+  matched_variant_id INTEGER,
+  confidence REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'Unmatched',
+  note TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY (import_id) REFERENCES document_imports(id) ON DELETE CASCADE
+);

@@ -5,7 +5,33 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { createApp } = require('../server');
+
+function makeMiniXlsx(rows) {
+  const sheetRows = rows.map((r, ri) =>
+    `<row r="${ri + 1}">${r.map((val, ci) => {
+      const col = String.fromCharCode(65 + ci);
+      const isNum = typeof val === 'number';
+      return isNum
+        ? `<c r="${col}${ri + 1}"><v>${val}</v></c>`
+        : `<c r="${col}${ri + 1}" t="inlineStr"><is><t>${String(val)}</t></is></c>`;
+    }).join('')}</row>`
+  ).join('');
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`;
+  const data = Buffer.from(sheetXml, 'utf8');
+  const comp = zlib.deflateRawSync(data);
+  const nameBuf = Buffer.from('xl/worksheets/sheet1.xml', 'utf8');
+  const hdr = Buffer.alloc(30);
+  hdr.writeUInt32LE(0x04034b50, 0);
+  hdr.writeUInt16LE(20, 4);
+  hdr.writeUInt16LE(0, 6);
+  hdr.writeUInt16LE(8, 8);
+  hdr.writeUInt32LE(comp.length, 18);
+  hdr.writeUInt32LE(data.length, 22);
+  hdr.writeUInt16LE(nameBuf.length, 26);
+  return Buffer.concat([hdr, nameBuf, comp]).toString('base64');
+}
 
 let server;
 let baseUrl;
@@ -380,4 +406,228 @@ test('PWA manifest, service worker, and iOS/Android icons are served cleanly', a
     assert.equal(icRes.status, 200, iconPath);
     assert.match(icRes.headers.get('content-type'), /image\/png/);
   }
+});
+
+test('bag-size variants, pricing history, Plant+Pot POS & immutable historical invoices', async () => {
+  const b0 = (await req('/api/bootstrap')).body;
+  const areca = b0.plants[0];
+  assert.equal(areca.variants.length, 7);
+  const v15 = areca.variants.find(v => v.bag_size === '15x15');
+  assert.equal(v15.price, 400);
+  assert.equal(v15.loading_charge, 25);
+  assert.equal(v15.stockStatus, 'Low Stock'); // 80 <= min 100
+
+  const potCeramic = b0.pots.find(pt => pt.name.includes('Ceramic'));
+  assert.ok(potCeramic && potCeramic.price === 150);
+
+  // Add new bag-size variant (18x18)
+  const addVar = await req('/api/plants/0/variants', {
+    method: 'POST',
+    body: JSON.stringify({ bagSize: '18x18', price: 620, loadingCharge: 35, stock: 60, minStock: 15, reorderQty: 40 })
+  });
+  assert.equal(addVar.status, 201);
+
+  // POS checkout with Areca 15x15 (₹400) + Ceramic Pot (₹150) + Loading (₹25) = ₹575/unit x 2 = ₹1150 + 5% tax = ₹1207.5
+  const potBefore = potCeramic.stock;
+  const posRes = await req('/api/pos/checkout', {
+    role: 'reception',
+    method: 'POST',
+    body: JSON.stringify({
+      items: [{ id: 0, variantId: v15.id, potId: potCeramic.id, q: 2 }],
+      pay: 'UPI',
+      customer: 'Walk-in customer',
+      nurseryId: 1
+    })
+  });
+  assert.equal(posRes.status, 201);
+  assert.equal(posRes.body.invoice.plantSub, 800);
+  assert.equal(posRes.body.invoice.potTotal, 300);
+  assert.equal(posRes.body.invoice.loadingTotal, 50);
+  assert.equal(posRes.body.invoice.sub, 1150);
+
+  // Variant stock and independent pot stock both deducted accurately
+  const bAfter = (await req('/api/bootstrap')).body;
+  assert.equal(bAfter.plants[0].variants.find(v => v.id === v15.id).stock, v15.stock - 2);
+  assert.equal(bAfter.pots.find(pt => pt.id === potCeramic.id).stock, potBefore - 2);
+
+  // Update variant price -> logs pricing history and NEVER changes historical invoice
+  const upd = await req(`/api/variants/${v15.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ price: 460, loadingCharge: 30, reason: 'Summer revision' })
+  });
+  assert.equal(upd.status, 200);
+  const varHist = await req('/api/plants/0/variants');
+  assert.ok(varHist.body.pricingHistory.some(h => h.old_price === 400 && h.new_price === 460));
+
+  const invs = await req('/api/invoices');
+  const histInv = invs.body.invoices.find(i => i.invoice_no === posRes.body.invoice.no);
+  assert.equal(histInv.items[0].price, 400);
+  assert.equal(histInv.items[0].pot_price, 150);
+  assert.equal(histInv.items[0].loading_charge, 25);
+
+  // Restore original 400 price for clean subsequent assertions
+  await req(`/api/variants/${v15.id}`, { method: 'PATCH', body: JSON.stringify({ price: 400, loadingCharge: 25, reason: 'Reset' }) });
+});
+
+test('variant image gallery strict isolation, customer sharing, and voice/text catalogue search', async () => {
+  const b = (await req('/api/bootstrap')).body;
+  const v9 = b.plants[0].variants.find(v => v.bag_size === '9x10');
+  const v15 = b.plants[0].variants.find(v => v.bag_size === '15x15');
+  const png1x1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+  const up15 = await req(`/api/variants/${v15.id}/images`, {
+    method: 'POST',
+    body: JSON.stringify({ dataUrl: png1x1, caption: 'Areca 15x15 specimen' })
+  });
+  assert.equal(up15.status, 201);
+
+  // Strict bag-size mapping: sharing a 15x15 image under 9x10 variant must be rejected
+  const crossShare = await req('/api/images/share', {
+    method: 'POST',
+    body: JSON.stringify({
+      variantId: v9.id,
+      imageIds: [up15.body.image.id],
+      channel: 'whatsapp',
+      customerName: 'Green Vista Landscapes'
+    })
+  });
+  assert.equal(crossShare.status, 400);
+
+  // Valid share under 15x15 succeeds and records image share history
+  const okShare = await req('/api/images/share', {
+    method: 'POST',
+    body: JSON.stringify({
+      variantId: v15.id,
+      imageIds: [up15.body.image.id],
+      channel: 'email',
+      customerName: 'Green Vista Landscapes'
+    })
+  });
+  assert.equal(okShare.status, 201);
+
+  // Unified text & voice search ("Areca Palm, 15 by 15 bag size" and typo "arika")
+  const vs = await req('/api/catalogue/search?voice=1&q=' + encodeURIComponent('Areca Palm, 15 by 15 bag size'));
+  assert.equal(vs.status, 200);
+  assert.equal(vs.body.parsed.bagSize, '15x15');
+  assert.equal(vs.body.results[0].plantId, 0);
+  assert.equal(vs.body.results[0].matchedVariant.bag_size, '15x15');
+
+  const typoSearch = await req('/api/catalogue/search?q=arika');
+  assert.equal(typoSearch.status, 200);
+  assert.equal(typoSearch.body.results[0].plantId, 0);
+});
+
+test('quotations separate workflow (no stock change until conversion), PDF/Excel/CSV AI import, and reorder PO', async () => {
+  const b0 = (await req('/api/bootstrap')).body;
+  const areca = b0.plants[0];
+  const v8 = areca.variants.find(v => v.bag_size === '8x9');
+  const v15 = areca.variants.find(v => v.bag_size === '15x15');
+  const potCeramic = b0.pots[1];
+
+  // Create new customer directly from quotation screen
+  const newCust = await req('/api/customers', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Lotus Courtyard Villas', phone: '9848055566', email: 'buy@lotusvillas.in', address: 'Guntur' })
+  });
+  assert.equal(newCust.status, 201);
+
+  // Create quotation -> must NOT deduct or reserve any variant/plant stock
+  const qRes = await req('/api/quotations', {
+    method: 'POST',
+    body: JSON.stringify({
+      cu: 'Lotus Courtyard Villas',
+      disc: 0,
+      tr: 1200,
+      items: [{ plantId: 0, variantId: v8.id, potId: potCeramic.id, qty: 10 }]
+    })
+  });
+  assert.equal(qRes.status, 201);
+  const b1 = (await req('/api/bootstrap')).body;
+  const v8AfterQuote = b1.plants[0].variants.find(v => v.id === v8.id);
+  assert.equal(v8AfterQuote.stock, v8.stock);
+  assert.equal(v8AfterQuote.res, v8.res);
+
+  // Approve quotation -> locks snapshot & converts directly to invoice
+  await req(`/api/quotations/${qRes.body.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'Approved' }) });
+  const convInv = await req(`/api/quotations/${qRes.body.id}/convert`, {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'invoice', pay: 'UPI' })
+  });
+  assert.equal(convInv.status, 200);
+  assert.match(convInv.body.invoiceNo, /^INV-26-/);
+
+  const b2 = (await req('/api/bootstrap')).body;
+  assert.equal(b2.plants[0].variants.find(v => v.id === v8.id).stock, v8.stock - 10);
+
+  // AI Document Import (CSV & PDF & XLSX)
+  const impCsv = await req('/api/quotations/import-document', {
+    method: 'POST',
+    body: JSON.stringify({
+      filename: 'villa-req.csv',
+      rawText: 'Plant Name, Bag Size, Quantity\nArika Palm, 15x15, 50\nHibiscus, 11x11, 20\nUnknown Rare Orchid X, 8x9, 5'
+    })
+  });
+  assert.equal(impCsv.status, 201);
+  assert.equal(impCsv.body.matches[0].matchedPlantId, 0);
+  assert.equal(impCsv.body.matches[0].matchedBagSize, '15x15');
+  assert.equal(impCsv.body.matches[0].unitPrice, 400); // Strictly from DB!
+  assert.equal(impCsv.body.matches[2].status, 'Unmatched');
+
+  // Synthesize minimal uncompressed PDF and verify PDF extraction
+  const pdfStr = '%PDF-1.4\n1 0 obj << /Length 68 >> stream\nBT /F1 12 Tf 72 720 Td (Jasmine 9x10 - 150) Tj ET\nendstream\nendobj\n%%EOF';
+  const impPdf = await req('/api/quotations/import-document', {
+    method: 'POST',
+    body: JSON.stringify({ filename: 'garden-req.pdf', contentBase64: Buffer.from(pdfStr, 'latin1').toString('base64') })
+  });
+  assert.equal(impPdf.status, 201);
+  assert.equal(impPdf.body.matches[0].matchedPlantName, 'Jasmine');
+  assert.equal(impPdf.body.matches[0].qty, 150);
+
+  // Synthesize real .xlsx (PKZIP OpenXML) and verify extraction + DB pricing match
+  const xlsxB64 = makeMiniXlsx([
+    ['Plant Name', 'Bag Size', 'Quantity'],
+    ['Areca Palm', '15x15', 100],
+    ['Hibiscus', '11x11', 50]
+  ]);
+  const impXlsx = await req('/api/quotations/import-document', {
+    method: 'POST',
+    body: JSON.stringify({ filename: 'customer-list.xlsx', contentBase64: xlsxB64 })
+  });
+  assert.equal(impXlsx.status, 201);
+  assert.equal(impXlsx.body.fileType, 'excel');
+  assert.equal(impXlsx.body.matches[0].matchedPlantName, 'Areca Palm');
+  assert.equal(impXlsx.body.matches[0].matchedBagSize, '15x15');
+  assert.equal(impXlsx.body.matches[0].qty, 100);
+  assert.equal(impXlsx.body.matches[1].matchedPlantName, 'Hibiscus');
+  assert.equal(impXlsx.body.matches[1].qty, 50);
+
+  // Convert validated matches into Draft Quotation (requires approval)
+  const draftRes = await req(`/api/quotations/import-document/${impCsv.body.importId}/create-draft`, {
+    method: 'POST',
+    body: JSON.stringify({
+      customer: 'Lotus Courtyard Villas',
+      lines: [
+        { plantId: 0, variantId: v15.id, qty: 50 },
+        { plantId: 4, qty: 20 }
+      ]
+    })
+  });
+  assert.equal(draftRes.status, 201);
+  assert.match(draftRes.body.quotationId, /^QT-/);
+
+  // Smart inventory reorder PO -> receiving PO updates exact 15x15 variant stock!
+  const before15 = (await req('/api/bootstrap')).body.plants[0].variants.find(v => v.id === v15.id).stock;
+  const poCreate = await req('/api/inventory/reorder-po', {
+    method: 'POST',
+    body: JSON.stringify({ variantId: v15.id, qty: 200 })
+  });
+  assert.equal(poCreate.status, 201);
+  const poIdx = (await req('/api/bootstrap')).body.modules.purchases.findIndex(r => r[0] === poCreate.body.poNo);
+  const poRecv = await req(`/api/modules/purchases/${poIdx}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ statusIdx: 6, status: 'Received' })
+  });
+  assert.equal(poRecv.status, 200);
+  const after15 = (await req('/api/bootstrap')).body.plants[0].variants.find(v => v.id === v15.id).stock;
+  assert.equal(after15, before15 + 200);
 });

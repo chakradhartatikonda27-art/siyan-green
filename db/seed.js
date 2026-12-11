@@ -214,6 +214,175 @@ const MODULE_ROWS = {
   ]
 };
 
+const { normalizeBagSize } = require('../lib/catalogueEngine');
+
+function ensureCol(db, table, col, defSql) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  if (!cols.includes(col)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${defSql}`);
+  }
+}
+
+function migrateSchema(db) {
+  ensureCol(db, 'customers', 'phone', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'customers', 'email', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'customers', 'address', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'quotations', 'customer_id', 'INTEGER');
+  ensureCol(db, 'quotations', 'notes', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'quotations', 'show_stock_public', 'INTEGER NOT NULL DEFAULT 0');
+  ensureCol(db, 'quotations', 'pricing_locked', 'INTEGER NOT NULL DEFAULT 0');
+  ensureCol(db, 'quotation_items', 'variant_id', 'INTEGER');
+  ensureCol(db, 'quotation_items', 'bag_size', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'quotation_items', 'pot_id', 'INTEGER');
+  ensureCol(db, 'quotation_items', 'pot_name', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'quotation_items', 'pot_price', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'quotation_items', 'loading_charge', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'quotation_items', 'plant_rate', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'invoices', 'loading_total', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'invoices', 'pot_total', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'invoices', 'quotation_id', 'TEXT');
+  ensureCol(db, 'invoice_items', 'variant_id', 'INTEGER');
+  ensureCol(db, 'invoice_items', 'bag_size', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoice_items', 'sku', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoice_items', 'pot_id', 'INTEGER');
+  ensureCol(db, 'invoice_items', 'pot_name', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoice_items', 'pot_price', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'invoice_items', 'loading_charge', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'stock_ledger', 'variant_id', 'INTEGER');
+  ensureCol(db, 'stock_ledger', 'bag_size', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'stock_ledger', 'pot_id', 'INTEGER');
+}
+
+function seedEnhancements(db) {
+  // Loading charge defaults
+  const lcrCount = db.prepare('SELECT COUNT(*) AS c FROM loading_charge_rules').get().c;
+  if (lcrCount === 0) {
+    const insLcr = db.prepare('INSERT INTO loading_charge_rules (bag_size, default_loading_charge, descr) VALUES (?, ?, ?)');
+    [
+      ['8x9', 5, 'Small polybag · light handling'],
+      ['9x10', 7, 'Standard retail bag'],
+      ['11x11', 10, 'Medium bag · standard labour'],
+      ['13x13', 15, 'Large bag · two-hand carry'],
+      ['15x15', 25, 'Heavy container bag'],
+      ['22x22', 50, 'Mature specimen bag'],
+      ['25x25', 75, 'Jumbo rootball · trolley required'],
+      ['Field', 150, 'Specimen tree · crane / skid loader'],
+      ['Ceramic', 40, 'Bonsai ceramic tray · fragile']
+    ].forEach(r => insLcr.run(...r));
+  }
+
+  // Pots catalogue
+  const potCount = db.prepare('SELECT COUNT(*) AS c FROM pots').get().c;
+  if (potCount === 0) {
+    const insPot = db.prepare('INSERT INTO pots (name, sku, size_label, material, price, loading_charge, stock, res, min_stock, compatible_bags, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)');
+    [
+      ['Terracotta Decorative Pot', 'POT-TC-10', '8-11 in', 'Terracotta', 120, 5, 1200, 50, 150, '8x9,9x10,11x11'],
+      ['Decorative Pot (Ceramic)', 'POT-CR-15', '11-15 in', 'Ceramic', 150, 10, 650, 20, 100, '11x11,13x13,15x15'],
+      ['Matte Slate Planter', 'POT-SL-15', '13-15 in', 'Composite', 220, 15, 400, 0, 60, '13x13,15x15'],
+      ['Royal Outdoor Planter', 'POT-FB-25', '22-25 in', 'Fiber', 650, 30, 120, 0, 25, '22x22,25x25,Field'],
+      ['Heavy-Duty Grow Bag', 'POT-GB-10', '8-11 in', 'HDPE', 35, 2, 2400, 0, 300, '8x9,9x10,11x11']
+    ].forEach(p => insPot.run(...p));
+  }
+
+  // Enrich customer contacts if missing
+  const custContacts = {
+    'Green Vista Landscapes': ['9848011223', 'procurement@greenvista.in', 'Madhurawada, Visakhapatnam'],
+    'Al Barsha Gardens LLC': ['+971504428810', 'imports@albarshagardens.ae', 'Al Barsha 2, Dubai, UAE'],
+    'Seaview Grand Hotel': ['9848099881', 'horticulture@seaviewgrand.in', 'Beach Road, Visakhapatnam'],
+    'City Parks Department': ['9440122334', 'parks@rajahmundrymc.gov.in', 'Danavaipeta, Rajahmundry'],
+    'Sravani R.': ['9000123456', 'sravani.r@example.com', 'Jubilee Hills, Hyderabad'],
+    'Sri Lakshmi Wholesale Plants': ['9849234567', 'orders@srilakshmiplants.in', 'Auto Nagar, Vijayawada']
+  };
+  const updCust = db.prepare("UPDATE customers SET phone = ?, email = ?, address = ? WHERE name = ? AND (phone = '' OR phone IS NULL)");
+  for (const [nm, info] of Object.entries(custContacts)) {
+    updCust.run(info[0], info[1], info[2], nm);
+  }
+
+  // Variants for every plant
+  const varCount = db.prepare('SELECT COUNT(*) AS c FROM plant_variants').get().c;
+  if (varCount === 0) {
+    const plants = db.prepare('SELECT * FROM plants ORDER BY id ASC').all();
+    const insVar = db.prepare(`INSERT INTO plant_variants
+      (plant_id, bag_size, sku, price, loading_charge, stock, res, min_stock, max_stock, reorder_qty, preferred_supplier, replenishment_days, active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`);
+    const insHist = db.prepare(`INSERT INTO variant_pricing_history
+      (variant_id, plant_id, bag_size, old_price, new_price, old_loading, new_loading, changed_by, reason)
+      VALUES (?, ?, ?, NULL, ?, NULL, ?, 'System', 'Initial catalog pricing')`);
+
+    for (const p of plants) {
+      let defs = [];
+      if (p.id === 0) {
+        // Illustrative Areca Palm variants matching Change Request specs
+        defs = [
+          ['8x9', 80, 5, 500, 50, 100, 600, 200, 'Konaseema Seedlings', 5],
+          ['9x10', 120, 7, 450, 50, 100, 600, 200, 'Konaseema Seedlings', 5],
+          ['11x11', 180, 10, 250, 50, 80, 500, 150, 'Konaseema Seedlings', 7],
+          ['13x13', 250, 15, 320, 50, 80, 450, 150, 'Konaseema Seedlings', 7],
+          ['15x15', 400, 25, 80, 0, 100, 400, 200, 'Konaseema Seedlings', 7],
+          ['22x22', 900, 50, 480, 50, 60, 500, 100, 'Konaseema Seedlings', 10],
+          ['25x25', 1500, 75, 320, 50, 50, 400, 80, 'Konaseema Seedlings', 14]
+        ];
+      } else if (p.id === 4) {
+        // Hibiscus including 9x10 (150 stock)
+        defs = [
+          ['9x10', 90, 7, 150, 0, 200, 800, 250, 'Konaseema Seedlings', 5],
+          ['11x11', 120, 10, 1400, 100, 150, 1800, 300, 'Konaseema Seedlings', 5],
+          ['13x13', 175, 15, 1150, 50, 100, 1400, 200, 'Konaseema Seedlings', 7],
+          ['15x15', 240, 25, 500, 50, 80, 700, 150, 'Konaseema Seedlings', 7]
+        ];
+      } else if (p.id === 5) {
+        defs = [
+          ['9x10', 90, 7, 2100, 150, 250, 2500, 500, 'Konaseema Seedlings', 5],
+          ['11x11', 130, 10, 1400, 150, 200, 1800, 300, 'Konaseema Seedlings', 7],
+          ['15x15', 210, 25, 600, 50, 100, 800, 200, 'Konaseema Seedlings', 7]
+        ];
+      } else if (['Seeds', 'Pots', 'Garden materials'].includes(p.cat)) {
+        const bSize = normalizeBagSize(p.pot !== '—' ? p.pot : p.height) || 'Unit';
+        defs = [[bSize, p.price, p.cat === 'Garden materials' ? 5 : 0, p.stock, p.res, p.min_stock, Math.max(p.stock * 2, 200), Math.max(50, Math.round(p.min_stock * 1.5)), 'Godavari Agro Inputs', 4]];
+      } else if (p.trk === 'Serialized') {
+        const b1 = p.pot === 'Field' ? '22x22' : 'Ceramic';
+        const b2 = p.pot === 'Field' ? '25x25' : '15x15';
+        defs = [
+          [b1, p.price, p.pot === 'Field' ? 150 : 40, p.stock, p.res, p.min_stock, Math.max(40, p.stock * 2), 10, 'Konaseema Seedlings', 14],
+          [b2, Math.round(p.price * 1.35), p.pot === 'Field' ? 200 : 50, 0, 0, 5, 20, 5, 'Konaseema Seedlings', 21]
+        ];
+      } else {
+        const s1 = Math.round(p.stock * 0.55);
+        const s2 = Math.round(p.stock * 0.30);
+        const s3 = Math.max(0, p.stock - s1 - s2);
+        const r1 = Math.round(p.res * 0.55);
+        const r2 = Math.round(p.res * 0.30);
+        const r3 = Math.max(0, p.res - r1 - r2);
+        const sup = p.cat === 'Bonsai' ? 'Pune Bonsai House' : 'Konaseema Seedlings';
+        defs = [
+          ['8x9', Math.max(15, Math.round(p.price * 0.72)), 5, s1, r1, Math.max(20, Math.round(p.min_stock * 0.5)), Math.max(300, s1 * 2), Math.max(50, Math.round(p.min_stock * 0.5)), sup, 5],
+          ['11x11', p.price, 10, s2, r2, Math.max(15, Math.round(p.min_stock * 0.3)), Math.max(200, s2 * 2), Math.max(40, Math.round(p.min_stock * 0.4)), sup, 7],
+          ['15x15', Math.round(p.price * 1.5), 25, s3, r3, Math.max(10, Math.round(p.min_stock * 0.2)), Math.max(150, s3 * 2), Math.max(25, Math.round(p.min_stock * 0.3)), sup, 10]
+        ];
+      }
+
+      defs.forEach((d, idx) => {
+        const bag = normalizeBagSize(d[0]);
+        const sku = `${p.code.replace(/[^A-Z0-9]/gi, '')}-${bag.toUpperCase()}`;
+        const info = insVar.run(p.id, bag, sku, d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9]);
+        if (idx === 0 || p.id === 0) {
+          insHist.run(info.lastInsertRowid, p.id, bag, d[1], d[2]);
+        }
+      });
+    }
+
+    // Backfill variant_id & pricing breakdown on existing seeded quotation_items
+    const qItems = db.prepare('SELECT * FROM quotation_items WHERE variant_id IS NULL').all();
+    const updQi = db.prepare('UPDATE quotation_items SET variant_id = ?, bag_size = ?, plant_rate = ?, loading_charge = ? WHERE id = ?');
+    for (const qi of qItems) {
+      const v = db.prepare('SELECT * FROM plant_variants WHERE plant_id = ? ORDER BY id ASC LIMIT 1').get(qi.plant_id);
+      if (v) {
+        updQi.run(v.id, v.bag_size, qi.rate, v.loading_charge, qi.id);
+      }
+    }
+  }
+}
+
 function initDb(opts = {}) {
   const dbPath = opts.dbPath || path.join(__dirname, '..', 'data', 'greenos.db');
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -224,6 +393,7 @@ function initDb(opts = {}) {
   const db = new DatabaseSync(dbPath);
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   db.exec(schema);
+  migrateSchema(db);
 
   // Ensure default staff users exist idempotently
   const insUser = db.prepare('INSERT OR IGNORE INTO users (mobile, name, role, nursery_id, pin_hash) VALUES (?, ?, ?, ?, ?)');
@@ -235,7 +405,10 @@ function initDb(opts = {}) {
   ].forEach(u => insUser.run(...u));
 
   const count = db.prepare('SELECT COUNT(*) AS c FROM plants').get().c;
-  if (count > 0) return db;
+  if (count > 0) {
+    seedEnhancements(db);
+    return db;
+  }
 
   db.exec('BEGIN');
   try {
@@ -410,6 +583,7 @@ function initDb(opts = {}) {
     throw err;
   }
 
+  seedEnhancements(db);
   return db;
 }
 
