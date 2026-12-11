@@ -196,6 +196,17 @@ function createApp(options = {}) {
     return nurseries.find(n => clean && n.name.toLowerCase().includes(clean)) || nurseries[0];
   }
 
+  /** Generate a guaranteed unique catalog code above the seeded range. */
+  function nextPlantCode(seedId = 0) {
+    let seq = Math.max(6001, 6001 + Number(seedId || 0));
+    let code = 'KDM-B-' + String(seq).padStart(5, '0');
+    while (db.prepare('SELECT 1 FROM plants WHERE code = ?').get(code)) {
+      seq++;
+      code = 'KDM-B-' + String(seq).padStart(5, '0');
+    }
+    return code;
+  }
+
   function syncPlantFromVariants(plantId) {
     const agg = db.prepare('SELECT COALESCE(SUM(stock), 0) AS s, COALESCE(SUM(res), 0) AS r, COUNT(*) AS c FROM plant_variants WHERE plant_id = ?').get(plantId);
     if (agg && agg.c > 0) {
@@ -871,7 +882,7 @@ function createApp(options = {}) {
 
       const maxRow = db.prepare('SELECT COALESCE(MAX(id), -1) AS m FROM plants').get();
       const id = maxRow.m + 1;
-      const code = 'KDM-B-0' + (2200 + id);
+      const code = nextPlantCode(id);
       const loc = 'KDM-Z5-B1-R01';
       const sci = String(body.sci || 'Scientific name to add');
       const te = String(body.te || '');
@@ -929,7 +940,7 @@ function createApp(options = {}) {
           const stock = Math.max(0, Math.round(Number(it.stock || 0)));
           if (!name || !(price > 0)) continue;
           const cat = String(it.cat || 'Indoor').trim();
-          const code = 'KDM-B-0' + (2200 + nextId);
+          const code = nextPlantCode(nextId);
           insPlant.run(nextId, name, it.sci || 'Botanical name', it.te || '', cat, cat, 'sprout', null, price, stock, it.sun || 'Partial', it.wat || 'Medium', it.h || '—', it.pot || '—', 'Batch', code, 'KDM-Z5-B1-R01');
           const bag = normalizeBagSize(it.bagSize || '11x11') || '11x11';
           const sku = `${code.replace(/[^A-Z0-9]/gi, '')}-${bag.toUpperCase()}`;

@@ -669,3 +669,27 @@ test('POS manual loading charge override (per-item and bill-level)', async () =>
   assert.equal(billOverride.body.invoice.loadingTotal, 0);
   assert.equal(billOverride.body.invoice.sub, 800);
 });
+
+test('POST /api/plants and /api/plants/import generate unique plant codes without constraint failure', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const r1 = await req('/api/plants', {
+    method: 'POST',
+    body: JSON.stringify({ n: 'new flow', cat: 'Indoor', bagSize: '11x11', loadingCharge: 10, price: 20, stock: 82 })
+  });
+  assert.equal(r1.status, 201);
+  assert.ok(r1.body.ok);
+
+  const r2 = await req('/api/plants', {
+    method: 'POST',
+    body: JSON.stringify({ n: 'new flow 2', cat: 'Indoor', bagSize: '9x10', loadingCharge: 5, price: 35, stock: 40 })
+  });
+  assert.equal(r2.status, 201);
+  assert.notEqual(r1.body.id, r2.body.id);
+
+  const imp = await req('/api/plants/import', {
+    method: 'POST',
+    body: JSON.stringify({ items: [{ name: 'Bulk Fern', cat: 'Indoor', price: 120, stock: 25 }] })
+  });
+  assert.equal(imp.status, 201);
+  assert.equal(imp.body.added, 1);
+});
