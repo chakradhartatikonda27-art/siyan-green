@@ -241,6 +241,11 @@ function migrateSchema(db) {
   ensureCol(db, 'invoices', 'loading_total', 'REAL NOT NULL DEFAULT 0');
   ensureCol(db, 'invoices', 'pot_total', 'REAL NOT NULL DEFAULT 0');
   ensureCol(db, 'invoices', 'quotation_id', 'TEXT');
+  ensureCol(db, 'invoices', 'customer_phone', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoices', 'customer_address', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoices', 'gst_pct', 'REAL NOT NULL DEFAULT 5');
+  ensureCol(db, 'invoices', 'transport_total', 'REAL NOT NULL DEFAULT 0');
+  ensureCol(db, 'invoices', 'split_payments_json', "TEXT NOT NULL DEFAULT '[]'");
   ensureCol(db, 'invoice_items', 'variant_id', 'INTEGER');
   ensureCol(db, 'invoice_items', 'bag_size', "TEXT NOT NULL DEFAULT ''");
   ensureCol(db, 'invoice_items', 'sku', "TEXT NOT NULL DEFAULT ''");

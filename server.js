@@ -1645,10 +1645,15 @@ function createApp(options = {}) {
         return sendJson(res, 403, { error: `Discounts above ${limit}% require higher approval for ${role} role.` });
       }
 
-      const pay = ['Cash', 'UPI', 'Card', 'Credit'].includes(body.pay) ? body.pay : 'UPI';
-      const customer = String(body.customer || 'Walk-in customer');
+      const pay = ['Cash', 'UPI', 'Card', 'Credit', 'Split'].includes(body.pay) ? body.pay : 'UPI';
+      const customer = String(body.customer || 'Walk-in customer').trim() || 'Walk-in customer';
+      const customerPhone = String(body.customerPhone || '').trim();
+      const customerAddress = String(body.customerAddress || '').trim();
       const nurseryId = Number(body.nurseryId || 1) || 1;
       const combos = Array.isArray(body.combos) ? body.combos : [];
+      const transportTotal = Number.isFinite(Number(body.transport)) ? Math.max(0, Number(body.transport)) : 0;
+      const gstEnabled = body.gstEnabled !== false;
+      const gstPct = gstEnabled ? (body.gstPct !== undefined && Number.isFinite(Number(body.gstPct)) ? Math.max(0, Number(body.gstPct)) : 5) : 0;
 
       db.exec('BEGIN');
       try {
@@ -1746,19 +1751,36 @@ function createApp(options = {}) {
           loadingTotal = Math.max(0, Number(body.manualLoading));
         }
 
-        const subtotal = plantSub + potTotal + loadingTotal;
+        const subtotal = plantSub + potTotal + loadingTotal + transportTotal;
         const validCombos = combos.filter(k => COMBO[k] && COMBO[k][2].every(([pid, rq]) => (qtyMap[pid] || 0) >= rq));
         const off = validCombos.reduce((a, k) => a + COMBO[k][3], 0);
         const dc = (subtotal - off) * disc / 100;
-        const tax = (subtotal - off - dc) * 0.05;
+        const tax = (subtotal - off - dc) * (gstPct / 100);
         const tot = subtotal - off - dc + tax;
+
+        let splits = [];
+        if (pay === 'Split') {
+          const rawSplits = Array.isArray(body.splits) ? body.splits : [];
+          splits = rawSplits
+            .filter(s => ['Cash', 'UPI', 'Card', 'Credit'].includes(s && s.method) && Number(s.amount) > 0)
+            .map(s => ({ method: s.method, amount: Math.round(Number(s.amount) * 100) / 100 }));
+          const splitSum = splits.reduce((a, s) => a + s.amount, 0);
+          if (splits.length < 2) {
+            db.exec('ROLLBACK');
+            return sendJson(res, 400, { error: 'Split payment requires at least two payment modes with amounts > 0.' });
+          }
+          if (Math.abs(splitSum - tot) > 1.5) {
+            db.exec('ROLLBACK');
+            return sendJson(res, 400, { error: `Split total (${inr(splitSum)}) must match bill total (${inr(tot)}).` });
+          }
+        }
 
         const nextInv = Number(getMeta('next_inv', '4471'));
         const invNo = 'INV-26-' + nextInv;
         setMeta('next_inv', nextInv + 1);
 
-        db.prepare('INSERT INTO invoices (invoice_no, customer, pay_method, disc_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-          invNo, customer, pay, disc, subtotal, off, dc, tax, tot, loadingTotal, potTotal, nurseryId, actor
+        db.prepare('INSERT INTO invoices (invoice_no, customer, customer_phone, customer_address, pay_method, disc_pct, gst_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, split_payments_json, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+          invNo, customer, customerPhone, customerAddress, pay, disc, gstPct, subtotal, off, dc, tax, tot, loadingTotal, potTotal, transportTotal, JSON.stringify(splits), nurseryId, actor
         );
 
         const insItem = db.prepare('INSERT INTO invoice_items (invoice_no, plant_id, plant_name, qty, price, variant_id, bag_size, sku, pot_id, pot_name, pot_price, loading_charge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -1797,25 +1819,35 @@ function createApp(options = {}) {
           checkLowStockAlert(x.id);
         }
 
+        const creditAmt = pay === 'Credit'
+          ? tot
+          : splits.filter(s => s.method === 'Credit').reduce((a, s) => a + s.amount, 0);
+
         const custRow = db.prepare('SELECT * FROM customers WHERE LOWER(name) = LOWER(?)').get(customer);
         if (custRow) {
           const nextLtv = parseInr(custRow.ltv) + tot;
-          const nextOut = pay === 'Credit' ? parseInr(custRow.outstanding) + tot : parseInr(custRow.outstanding);
-          db.prepare('UPDATE customers SET ltv = ?, outstanding = ? WHERE id = ?').run(
-            fmtCompactInr(nextLtv), fmtCompactInr(nextOut), custRow.id
+          const nextOut = parseInr(custRow.outstanding) + creditAmt;
+          db.prepare('UPDATE customers SET ltv = ?, outstanding = ?, phone = COALESCE(NULLIF(?, ""), phone), address = COALESCE(NULLIF(?, ""), address) WHERE id = ?').run(
+            fmtCompactInr(nextLtv), fmtCompactInr(nextOut), customerPhone, customerAddress, custRow.id
+          );
+        } else if (customer.toLowerCase() !== 'walk-in customer') {
+          db.prepare('INSERT INTO customers (name, ctype, location, phone, address, ltv, outstanding, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+            customer, 'Individual', customerAddress || 'Kadiyam', customerPhone, customerAddress, fmtCompactInr(tot), fmtCompactInr(creditAmt), 'Active'
           );
         }
 
+        const paySummary = pay === 'Split' ? splits.map(s => `${s.method} ${inr(s.amount)}`).join(' + ') : pay;
+        const invLabel = gstEnabled ? 'GST invoice' : 'Bill (No GST)';
         const nurseryName = (db.prepare('SELECT name FROM nurseries WHERE id = ?').get(nurseryId) || { name: 'Kadiyam' }).name.split(' ')[0];
-        const vRow = [invNo, 'GST invoice', customer, nurseryName, inr(tot), 'Today', pay === 'Credit' ? 'Pending' : 'Paid'];
+        const vRow = [invNo, invLabel, customer, nurseryName, inr(tot), 'Today', creditAmt > 0 ? 'Pending' : 'Paid'];
         const minOrd = db.prepare("SELECT COALESCE(MIN(sort_order), 1) AS m FROM module_records WHERE module_key = 'finance'").get().m;
         db.prepare('INSERT INTO module_records (module_key, row_json, sort_order) VALUES (?, ?, ?)').run('finance', JSON.stringify(vRow), minOrd - 1);
-        addHistory('finance', invNo, `POS sale ${inr(tot)} (${pay})`, actor);
+        addHistory('finance', invNo, `POS sale ${inr(tot)} (${paySummary})`, actor);
 
         db.exec('COMMIT');
         return sendJson(res, 201, {
           ok: true,
-          invoice: { no: invNo, cu: customer, pay, disc, it: resolved, sub: subtotal, plantSub, potTotal, loadingTotal, off, dc, tax, tot },
+          invoice: { no: invNo, cu: customer, customerPhone, customerAddress, pay, splits, disc, gstEnabled, gstPct, it: resolved, sub: subtotal, plantSub, potTotal, loadingTotal, transportTotal, off, dc, tax, tot },
           nextInv: nextInv + 1
         });
       } catch (e) {
@@ -1824,15 +1856,27 @@ function createApp(options = {}) {
       }
     }
 
+    const computeClosingByPay = () => {
+      const invs = db.prepare("SELECT pay_method, total, split_payments_json FROM invoices WHERE date(created_at) = date('now')").all();
+      const byPay = { Cash: 0, UPI: 0, Card: 0, Credit: 0 };
+      for (const inv of invs) {
+        if (inv.pay_method === 'Split') {
+          let sp = [];
+          try { sp = JSON.parse(inv.split_payments_json || '[]'); } catch {}
+          for (const s of sp) {
+            if (byPay[s.method] !== undefined) byPay[s.method] += Number(s.amount || 0);
+          }
+        } else if (byPay[inv.pay_method] !== undefined) {
+          byPay[inv.pay_method] += Number(inv.total || 0);
+        }
+      }
+      for (const k of Object.keys(byPay)) byPay[k] = Math.round(byPay[k]);
+      return { byPay, count: invs.length };
+    };
+
     if (method === 'GET' && pathname === '/api/pos/closing') {
       if (!canAccess(role, 'pos')) return sendJson(res, 403, { error: 'Not allowed.' });
-      const rows = db.prepare("SELECT pay_method, COALESCE(SUM(total), 0) AS total, COUNT(*) AS cnt FROM invoices WHERE date(created_at) = date('now') GROUP BY pay_method").all();
-      const byPay = { Cash: 0, UPI: 0, Card: 0, Credit: 0 };
-      let count = 0;
-      for (const r of rows) {
-        byPay[r.pay_method] = Math.round(r.total);
-        count += r.cnt;
-      }
+      const { byPay, count } = computeClosingByPay();
       const last = db.prepare('SELECT * FROM day_closings ORDER BY id DESC LIMIT 1').get() || null;
       return sendJson(res, 200, { byPay, count, last });
     }
@@ -1841,9 +1885,7 @@ function createApp(options = {}) {
       if (!canAccess(role, 'pos')) return sendJson(res, 403, { error: 'Not allowed.' });
       const body = await readBody(req);
       const countedCash = Number(body.countedCash || 0);
-      const rows = db.prepare("SELECT pay_method, COALESCE(SUM(total), 0) AS total FROM invoices WHERE date(created_at) = date('now') GROUP BY pay_method").all();
-      const byPay = { Cash: 0, UPI: 0, Card: 0, Credit: 0 };
-      for (const r of rows) byPay[r.pay_method] = Math.round(r.total);
+      const { byPay } = computeClosingByPay();
 
       db.prepare('INSERT INTO day_closings (nursery_id, closed_by, expected_cash, counted_cash, upi_total, card_total, credit_total, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
         Number(body.nurseryId || 1), actor, byPay.Cash, countedCash, byPay.UPI, byPay.Card, byPay.Credit, String(body.note || '')

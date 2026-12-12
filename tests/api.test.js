@@ -755,3 +755,55 @@ test('POST /api/plants and /api/plants/import generate unique plant codes withou
   assert.equal(dupSku.status, 409);
   assert.ok(!/SQLITE_CONSTRAINT|UNIQUE constraint/i.test(dupSku.body.error));
 });
+
+test('POS manual customer details, transport charges, optional GST, and split payments', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const beforeClose = (await req('/api/pos/closing')).body;
+  const b0 = (await req('/api/bootstrap')).body;
+  const v15 = b0.plants[0].variants.find(v => v.bag_size === '15x15');
+
+  // Mismatched split sum rejected with 400
+  const badSplit = await req('/api/pos/checkout', {
+    method: 'POST',
+    body: JSON.stringify({
+      items: [{ id: 0, variantId: v15.id, q: 2, loadingCharge: 0 }],
+      transport: 150,
+      gstEnabled: false,
+      pay: 'Split',
+      splits: [{ method: 'Cash', amount: 400 }, { method: 'UPI', amount: 100 }],
+      customer: 'Walk-in customer'
+    })
+  });
+  assert.equal(badSplit.status, 400);
+
+  // Valid split + manual new customer + transport + No GST (total: 800 + 0 load + 150 transport = 950)
+  const goodRes = await req('/api/pos/checkout', {
+    method: 'POST',
+    body: JSON.stringify({
+      items: [{ id: 0, variantId: v15.id, q: 2, loadingCharge: 0 }],
+      transport: 150,
+      gstEnabled: false,
+      pay: 'Split',
+      splits: [{ method: 'Cash', amount: 400 }, { method: 'UPI', amount: 550 }],
+      customer: 'Ramesh Landscapes',
+      customerPhone: '9848055443',
+      customerAddress: 'Rajahmundry'
+    })
+  });
+  assert.equal(goodRes.status, 201);
+  assert.equal(goodRes.body.invoice.transportTotal, 150);
+  assert.equal(goodRes.body.invoice.gstEnabled, false);
+  assert.equal(goodRes.body.invoice.tax, 0);
+  assert.equal(goodRes.body.invoice.tot, 950);
+  assert.equal(goodRes.body.invoice.customerPhone, '9848055443');
+
+  // Verify customer saved in CRM & closing splits accurate
+  const bAfter = (await req('/api/bootstrap')).body;
+  const savedCust = bAfter.customers.find(c => c.name === 'Ramesh Landscapes');
+  assert.ok(savedCust);
+  assert.equal(savedCust.phone, '9848055443');
+
+  const afterClose = (await req('/api/pos/closing')).body;
+  assert.equal(afterClose.byPay.Cash, beforeClose.byPay.Cash + 400);
+  assert.equal(afterClose.byPay.UPI, beforeClose.byPay.UPI + 550);
+});
