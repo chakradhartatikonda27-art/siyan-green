@@ -2086,6 +2086,17 @@ function createApp(options = {}) {
       return sendJson(res, 200, { ok: true, status: nextSt });
     }
 
+    if (method === 'DELETE' && qtMatch) {
+      if (!canAccess(role, 'quotes')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const qid = qtMatch[1];
+      const q = db.prepare('SELECT * FROM quotations WHERE id = ?').get(qid);
+      if (!q) return sendJson(res, 404, { error: 'Quotation not found.' });
+      if (q.status === 'Won') return sendJson(res, 409, { error: 'Converted quotations cannot be cleared.' });
+      db.prepare('DELETE FROM quotations WHERE id = ?').run(qid);
+      addHistory('quotes', qid, 'Quotation cleared', actor);
+      return sendJson(res, 200, { ok: true, id: qid });
+    }
+
     const qtConvMatch = /^\/api\/quotations\/([A-Za-z0-9-]+)\/convert$/.exec(pathname);
     if (method === 'POST' && qtConvMatch) {
       if (!canAccess(role, 'quotes')) return sendJson(res, 403, { error: 'Not allowed.' });

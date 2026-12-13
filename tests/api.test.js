@@ -807,3 +807,28 @@ test('POS manual customer details, transport charges, optional GST, and split pa
   assert.equal(afterClose.byPay.Cash, beforeClose.byPay.Cash + 400);
   assert.equal(afterClose.byPay.UPI, beforeClose.byPay.UPI + 550);
 });
+
+test('DELETE /api/quotations/:id clears draft quotations without affecting stock and blocks Won quotations', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const b0 = (await req('/api/bootstrap')).body;
+  const v8 = b0.plants[0].variants.find(v => v.bag_size === '8x9');
+
+  const qRes = await req('/api/quotations', {
+    method: 'POST',
+    body: JSON.stringify({ cu: 'Walk-in customer', disc: 0, tr: 0, items: [{ plantId: 0, variantId: v8.id, qty: 5 }] })
+  });
+  assert.equal(qRes.status, 201);
+
+  const delRes = await req(`/api/quotations/${qRes.body.id}`, { method: 'DELETE' });
+  assert.equal(delRes.status, 200);
+
+  const b1 = (await req('/api/bootstrap')).body;
+  assert.ok(!b1.quotations.some(q => q.id === qRes.body.id));
+  assert.equal(b1.plants[0].variants.find(v => v.id === v8.id).stock, v8.stock);
+
+  const wonQ = b1.quotations.find(q => q.st === 'Won');
+  if (wonQ) {
+    const blocked = await req(`/api/quotations/${wonQ.id}`, { method: 'DELETE' });
+    assert.equal(blocked.status, 409);
+  }
+});
