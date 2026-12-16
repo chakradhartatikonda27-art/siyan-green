@@ -832,3 +832,45 @@ test('DELETE /api/quotations/:id clears draft quotations without affecting stock
     assert.equal(blocked.status, 409);
   }
 });
+
+test('Quotation image & camera import stores preview image, matches catalogue from OCR text, and handles blank fallback cleanly', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  // Blank image (no OCR text) returns 201 with imageUrl and needsReview:true instead of corrupting binary as CSV
+  const blankImg = await req('/api/quotations/import-document', {
+    method: 'POST',
+    body: JSON.stringify({ filename: 'camera-quotation.jpg', contentBase64: TINY_PNG, rawText: '' })
+  });
+  assert.equal(blankImg.status, 201);
+  assert.equal(blankImg.body.fileType, 'image');
+  assert.equal(blankImg.body.needsReview, true);
+  assert.ok(blankImg.body.imageUrl && blankImg.body.imageUrl.startsWith('/uploads/'));
+
+  // Image + extracted OCR text matches catalogue DB pricing cleanly
+  const ocrImg = await req('/api/quotations/import-document', {
+    method: 'POST',
+    body: JSON.stringify({
+      filename: 'captured-quote.png',
+      contentBase64: TINY_PNG,
+      rawText: 'Areca Palm 15x15 - 10\nHibiscus 11x11 - 5'
+    })
+  });
+  assert.equal(ocrImg.status, 201);
+  assert.equal(ocrImg.body.fileType, 'image');
+  assert.equal(ocrImg.body.needsReview, false);
+  assert.equal(ocrImg.body.matches.length, 2);
+  assert.equal(ocrImg.body.matches[0].matchedPlantName, 'Areca Palm');
+  assert.equal(ocrImg.body.matches[0].unitPrice, 400);
+
+  // Create Draft Quotation directly from matched image import
+  const draftImg = await req(`/api/quotations/import-document/${ocrImg.body.importId}/create-draft`, {
+    method: 'POST',
+    body: JSON.stringify({
+      customer: 'Walk-in customer',
+      lines: ocrImg.body.matches.map(m => ({ plantId: m.matchedPlantId, variantId: m.matchedVariantId, qty: m.qty }))
+    })
+  });
+  assert.equal(draftImg.status, 201);
+  assert.match(draftImg.body.quotationId, /^QT-/);
+});

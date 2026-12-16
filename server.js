@@ -207,6 +207,30 @@ function createApp(options = {}) {
     return code;
   }
 
+  /** Generate a guaranteed unique quotation ID (QT-xxxx). */
+  function nextQuotationId() {
+    let n = Number(getMeta('next_qt', '2292'));
+    let qid = 'QT-' + n;
+    while (db.prepare('SELECT 1 FROM quotations WHERE id = ?').get(qid)) {
+      n++;
+      qid = 'QT-' + n;
+    }
+    setMeta('next_qt', n + 1);
+    return qid;
+  }
+
+  /** Generate a guaranteed unique invoice number (INV-26-xxxx). */
+  function nextInvoiceNo() {
+    let n = Number(getMeta('next_inv', '4471'));
+    let invNo = 'INV-26-' + n;
+    while (db.prepare('SELECT 1 FROM invoices WHERE invoice_no = ?').get(invNo)) {
+      n++;
+      invNo = 'INV-26-' + n;
+    }
+    setMeta('next_inv', n + 1);
+    return { invNo, nextInv: n + 1 };
+  }
+
   function syncPlantFromVariants(plantId) {
     const agg = db.prepare('SELECT COALESCE(SUM(stock), 0) AS s, COALESCE(SUM(res), 0) AS r, COUNT(*) AS c FROM plant_variants WHERE plant_id = ?').get(plantId);
     if (agg && agg.c > 0) {
@@ -1417,26 +1441,57 @@ function createApp(options = {}) {
       return sendJson(res, 201, { ok: true, poNo, row });
     }
 
-    // ---- AI PDF / Excel / CSV Quotation Import Automation ----
+    // ---- AI PDF / Excel / CSV / Image & Camera Quotation Import Automation ----
     if (method === 'POST' && pathname === '/api/quotations/import-document') {
       if (!canAccess(role, 'quotes')) return sendJson(res, 403, { error: 'Not allowed.' });
       const body = await readBody(req);
       const filename = String(body.filename || 'customer-requirements.txt');
+      let rawText = String(body.rawText || '');
+      let imageUrl = null;
+
+      if (typeof body.contentBase64 === 'string' && /^data:image\//i.test(body.contentBase64)) {
+        imageUrl = saveDataUrlImage(uploadsDir, `qimp-${Date.now()}-${Math.floor(Math.random() * 999)}`, body.contentBase64);
+        // Optional Gemini Vision extraction when GEMINI_API_KEY is configured and OCR text is empty
+        if (!rawText.trim() && process.env.GEMINI_API_KEY) {
+          try {
+            const m = /^data:(image\/[a-z0-9+.-]+);base64,(.+)$/i.exec(body.contentBase64);
+            if (m && typeof fetch === 'function') {
+              const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [
+                      { text: 'Extract the plant requirement lines from this nursery quotation image. Output ONLY CSV lines formatted as: Plant Name, Bag Size, Quantity (for example: Areca Palm, 15x15, 100). If a bag size is missing, leave it blank between commas.' },
+                      { inline_data: { mime_type: m[1], data: m[2] } }
+                    ]
+                  }]
+                })
+              });
+              if (gRes.ok) {
+                const gJson = await gRes.json();
+                rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              }
+            }
+          } catch {}
+        }
+      }
+
       const parsed = parseDocumentRequirements({
         filename,
         contentBase64: body.contentBase64 || '',
-        rawText: body.rawText || ''
+        rawText
       });
-      if (!parsed.rows.length) {
+      if (!parsed.rows.length && parsed.fileType !== 'image') {
         return sendJson(res, 400, { error: 'No plant requirements could be extracted from that document. Check column headers or formatting.' });
       }
       const boot = getBootstrap(role, Number(body.nurseryId || 0));
-      const matches = matchImportedRequirements(parsed.rows, boot.plants);
+      const matches = parsed.rows.length ? matchImportedRequirements(parsed.rows, boot.plants) : [];
 
       db.exec('BEGIN');
       try {
         const impInfo = db.prepare('INSERT INTO document_imports (filename, file_type, raw_text, status, created_by) VALUES (?, ?, ?, ?, ?)').run(
-          filename, parsed.fileType, parsed.extractedText.slice(0, 12000), 'Parsed', actor
+          filename, parsed.fileType, parsed.extractedText.slice(0, 12000), matches.length ? 'Parsed' : 'Needs Review', actor
         );
         const importId = Number(impInfo.lastInsertRowid);
         const insMatch = db.prepare(`INSERT INTO import_match_results
@@ -1447,7 +1502,16 @@ function createApp(options = {}) {
           return { id: Number(rInfo.lastInsertRowid), ...m };
         });
         db.exec('COMMIT');
-        return sendJson(res, 201, { ok: true, importId, filename, fileType: parsed.fileType, matches: saved });
+        return sendJson(res, 201, {
+          ok: true,
+          importId,
+          filename,
+          fileType: parsed.fileType,
+          imageUrl,
+          extractedText: parsed.extractedText,
+          needsReview: !saved.length,
+          matches: saved
+        });
       } catch (e) {
         db.exec('ROLLBACK');
         throw e;
@@ -1466,9 +1530,7 @@ function createApp(options = {}) {
 
       db.exec('BEGIN');
       try {
-        const nextQt = Number(getMeta('next_qt', '2292'));
-        const qid = 'QT-' + nextQt;
-        setMeta('next_qt', nextQt + 1);
+        const qid = nextQuotationId();
         const cu = String(body.customer || 'Walk-in customer').trim();
         const cust = db.prepare('SELECT id FROM customers WHERE LOWER(name) = LOWER(?)').get(cu);
         const minOrder = db.prepare('SELECT COALESCE(MIN(sort_order), 1) AS m FROM quotations').get().m;
@@ -1775,9 +1837,7 @@ function createApp(options = {}) {
           }
         }
 
-        const nextInv = Number(getMeta('next_inv', '4471'));
-        const invNo = 'INV-26-' + nextInv;
-        setMeta('next_inv', nextInv + 1);
+        const { invNo, nextInv: nextInvNum } = nextInvoiceNo();
 
         db.prepare('INSERT INTO invoices (invoice_no, customer, customer_phone, customer_address, pay_method, disc_pct, gst_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, split_payments_json, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
           invNo, customer, customerPhone, customerAddress, pay, disc, gstPct, subtotal, off, dc, tax, tot, loadingTotal, potTotal, transportTotal, JSON.stringify(splits), nurseryId, actor
@@ -1848,7 +1908,7 @@ function createApp(options = {}) {
         return sendJson(res, 201, {
           ok: true,
           invoice: { no: invNo, cu: customer, customerPhone, customerAddress, pay, splits, disc, gstEnabled, gstPct, it: resolved, sub: subtotal, plantSub, potTotal, loadingTotal, transportTotal, off, dc, tax, tot },
-          nextInv: nextInv + 1
+          nextInv: nextInvNum
         });
       } catch (e) {
         db.exec('ROLLBACK');
@@ -1945,9 +2005,7 @@ function createApp(options = {}) {
       db.exec('BEGIN');
       try {
         const cust = db.prepare('SELECT id FROM customers WHERE LOWER(name) = LOWER(?)').get(cu);
-        const nextQt = Number(getMeta('next_qt', '2292'));
-        const qid = 'QT-' + nextQt;
-        setMeta('next_qt', nextQt + 1);
+        const qid = nextQuotationId();
         const minOrder = db.prepare('SELECT COALESCE(MIN(sort_order), 1) AS m FROM quotations').get().m;
 
         const prepared = [];
@@ -2154,9 +2212,7 @@ function createApp(options = {}) {
         if (mode === 'invoice') {
           const tax = (subtotal - dc) * 0.05;
           const total = subtotal - dc + q.transport + tax;
-          const nextInv = Number(getMeta('next_inv', '4471'));
-          const invNo = 'INV-26-' + nextInv;
-          setMeta('next_inv', nextInv + 1);
+          const { invNo } = nextInvoiceNo();
 
           db.prepare("UPDATE quotations SET status = 'Won', pricing_locked = 1 WHERE id = ?").run(qid);
           db.prepare('INSERT INTO invoices (invoice_no, customer, pay_method, disc_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, quotation_id, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 1, ?)').run(
