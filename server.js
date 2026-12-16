@@ -19,12 +19,12 @@ const { parseDocumentRequirements } = require('./lib/docParser');
 const ROLE_ACCESS = {
   owner: null,
   manager: new Set([
-    'overview','nurseries','catalog','inventory','lifecycle','production','map',
-    'care','health','worker','crm','quotes','pos','orders','reservations',
+    'overview','mis','nurseries','catalog','inventory','lifecycle','production','map',
+    'care','health','worker','crm','quotes','pos','invoices','orders','reservations',
     'social','bulk','leads','shop','purchases','suppliers','transfers','delivery',
     'landscaping','finance','employees','tasks','reports','alerts'
   ]),
-  reception: new Set(['pos','shop','crm','quotes','orders','reservations','catalog','alerts']),
+  reception: new Set(['pos','invoices','shop','crm','quotes','orders','reservations','catalog','alerts']),
   worker: new Set(['worker'])
 };
 
@@ -404,8 +404,8 @@ function createApp(options = {}) {
       : db.prepare('SELECT COALESCE(SUM(total), 0) AS r FROM invoices').get().r;
 
     const liveToday = nurseryId > 0
-      ? db.prepare("SELECT COALESCE(SUM(total), 0) AS r, COUNT(*) AS c FROM invoices WHERE nursery_id = ? AND date(created_at) = date('now')").get(nurseryId)
-      : db.prepare("SELECT COALESCE(SUM(total), 0) AS r, COUNT(*) AS c FROM invoices WHERE date(created_at) = date('now')").get();
+      ? db.prepare("SELECT COALESCE(SUM(total), 0) AS r, COUNT(*) AS c FROM invoices WHERE nursery_id = ? AND COALESCE(NULLIF(invoice_date, ''), date(created_at)) = date('now')").get(nurseryId)
+      : db.prepare("SELECT COALESCE(SUM(total), 0) AS r, COUNT(*) AS c FROM invoices WHERE COALESCE(NULLIF(invoice_date, ''), date(created_at)) = date('now')").get();
 
     const nurseries = db.prepare('SELECT * FROM nurseries ORDER BY id ASC').all();
     const invByNur = db.prepare('SELECT nursery_id, COALESCE(SUM(total), 0) AS r FROM invoices GROUP BY nursery_id').all();
@@ -438,6 +438,288 @@ function createApp(options = {}) {
         Week: { data: [312, 455, 298, 341, 366, 402, +(386 + addK).toFixed(1)], labels: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], unit: 'K' },
         Month: { data: [19.8, 22.4, 24.1, +(26.1 + addL).toFixed(2)], labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'], unit: 'L' },
         Year: { data: [58, 61, 66, 62, 49, 46, 78, 96, 92, 81, 84, +(92 + addL).toFixed(1)], labels: ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], unit: 'L' }
+      }
+    };
+  }
+
+  function invSplitAmounts(inv, splits) {
+    let cash = 0, upi = 0, card = 0, pending = 0;
+    const tot = Number(inv.total || 0);
+    const status = inv.paid_status || (inv.pay_method === 'Credit' ? 'Pending' : 'Paid');
+    if (inv.pay_method === 'Split' && Array.isArray(splits) && splits.length) {
+      for (const s of splits) {
+        const amt = Number(s.amount || 0);
+        if (s.method === 'Cash') cash += amt;
+        else if (s.method === 'UPI') upi += amt;
+        else if (s.method === 'Card') card += amt;
+        else if (s.method === 'Credit') {
+          if (status === 'Paid') cash += amt;
+          else pending += amt;
+        }
+      }
+    } else if (inv.pay_method === 'Credit' && status !== 'Paid') {
+      pending = tot;
+    } else if (inv.pay_method === 'UPI') {
+      upi = tot;
+    } else if (inv.pay_method === 'Card') {
+      card = tot;
+    } else {
+      cash = tot;
+    }
+    return { cash, upi, card, pending };
+  }
+
+  function summarizeInvGroup(list) {
+    let revenue = 0, cash = 0, upi = 0, card = 0, pendingDues = 0, pendingCount = 0;
+    let plantRev = 0, potRev = 0, loadingRev = 0, transportRev = 0, gstTotal = 0, discountTotal = 0;
+    let gstBills = 0, nonGstBills = 0;
+    for (const inv of list) {
+      const t = Number(inv.total || 0);
+      revenue += t;
+      const b = invSplitAmounts(inv, inv.splits);
+      cash += b.cash;
+      upi += b.upi;
+      card += b.card;
+      if (b.pending > 0) {
+        pendingDues += b.pending;
+        pendingCount += 1;
+      }
+      potRev += Number(inv.pot_total || 0);
+      loadingRev += Number(inv.loading_total || 0);
+      transportRev += Number(inv.transport_total || 0);
+      gstTotal += Number(inv.tax_amt || 0);
+      discountTotal += Number(inv.discount_amt || 0) + Number(inv.offer_savings || 0);
+      const linePlant = Math.max(0, Number(inv.subtotal || 0) - Number(inv.pot_total || 0) - Number(inv.loading_total || 0) - Number(inv.transport_total || 0));
+      plantRev += linePlant;
+      if (Number(inv.gst_pct || 0) > 0) gstBills += 1;
+      else nonGstBills += 1;
+    }
+    const collected = cash + upi + card;
+    return {
+      revenue: Math.round(revenue),
+      collected: Math.round(collected),
+      avgBill: list.length ? Math.round(revenue / list.length) : 0,
+      count: list.length,
+      cash: Math.round(cash),
+      upi: Math.round(upi),
+      card: Math.round(card),
+      pendingDues: Math.round(pendingDues),
+      pendingCount,
+      plantRev: Math.round(plantRev),
+      potRev: Math.round(potRev),
+      loadingRev: Math.round(loadingRev),
+      transportRev: Math.round(transportRev),
+      gstTotal: Math.round(gstTotal),
+      discountTotal: Math.round(discountTotal),
+      gstBills,
+      nonGstBills
+    };
+  }
+
+  function filterInvoicesAndComputeMis({ range = 'all', from = '', to = '', q = '', nurseryId = 0 } = {}) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const isoAgo = days => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    const nurSql = nurseryId > 0 ? 'WHERE nursery_id = ?' : '';
+    const rawInvs = nurseryId > 0
+      ? db.prepare(`SELECT * FROM invoices ${nurSql} ORDER BY COALESCE(NULLIF(invoice_date, ''), date(created_at)) DESC, created_at DESC, invoice_no DESC`).all(nurseryId)
+      : db.prepare('SELECT * FROM invoices ORDER BY COALESCE(NULLIF(invoice_date, \'\'), date(created_at)) DESC, created_at DESC, invoice_no DESC').all();
+
+    const nurNames = {};
+    for (const n of db.prepare('SELECT id, name FROM nurseries').all()) nurNames[n.id] = n.name;
+    const plantCatMap = {};
+    for (const p of db.prepare('SELECT id, cat FROM plants').all()) plantCatMap[p.id] = p.cat;
+
+    const allEnriched = rawInvs.map(inv => {
+      const items = db.prepare('SELECT * FROM invoice_items WHERE invoice_no = ? ORDER BY id ASC').all(inv.invoice_no);
+      let splits = [];
+      try { splits = JSON.parse(inv.split_payments_json || '[]'); } catch { splits = []; }
+      const invDate = inv.invoice_date && /^\d{4}-\d{2}-\d{2}$/.test(inv.invoice_date)
+        ? inv.invoice_date
+        : String(inv.created_at || todayIso).slice(0, 10);
+      const paidStatus = inv.paid_status || (inv.pay_method === 'Credit' ? 'Pending' : 'Paid');
+      const title = inv.invoice_title || (items[0] ? `${items[0].plant_name}${items.length > 1 ? ` + ${items.length - 1} more` : ''}` : 'Nursery Sale');
+      return {
+        ...inv,
+        invoice_date: invDate,
+        invoice_title: title,
+        paid_status: paidStatus,
+        nursery_name: nurNames[inv.nursery_id] || 'Kadiyam Mega Nursery',
+        splits,
+        items
+      };
+    });
+
+    const min7 = isoAgo(6);
+    const min30 = isoAgo(29);
+    const qLower = String(q || '').trim().toLowerCase();
+
+    const filtered = allEnriched.filter(inv => {
+      if (range === 'today' && inv.invoice_date !== todayIso) return false;
+      if (range === '7d' && inv.invoice_date < min7) return false;
+      if (range === '30d' && inv.invoice_date < min30) return false;
+      if (range === 'custom') {
+        if (from && inv.invoice_date < from) return false;
+        if (to && inv.invoice_date > to) return false;
+      }
+      if (qLower) {
+        const hay = `${inv.invoice_no} ${inv.invoice_title} ${inv.customer} ${inv.customer_phone} ${inv.pay_method} ${inv.paid_status} ${inv.invoice_date} ${inv.items.map(i => `${i.plant_name} ${i.bag_size}`).join(' ')}`.toLowerCase();
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    });
+
+    const todayList = allEnriched.filter(inv => inv.invoice_date === todayIso);
+    const today = summarizeInvGroup(todayList);
+    const period = summarizeInvGroup(filtered);
+
+    // Daily trend series for chart
+    const byDate = {};
+    for (const inv of filtered) {
+      const k = inv.invoice_date;
+      if (!byDate[k]) byDate[k] = { date: k, revenue: 0, cash: 0, upi: 0, card: 0, pending: 0, count: 0 };
+      const b = invSplitAmounts(inv, inv.splits);
+      byDate[k].revenue += Number(inv.total || 0);
+      byDate[k].cash += b.cash;
+      byDate[k].upi += b.upi;
+      byDate[k].card += b.card;
+      byDate[k].pending += b.pending;
+      byDate[k].count += 1;
+    }
+    const dailySeries = Object.values(byDate)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-14)
+      .map(d => ({
+        date: d.date,
+        label: d.date.slice(5),
+        revenue: Math.round(d.revenue),
+        cash: Math.round(d.cash),
+        upi: Math.round(d.upi),
+        card: Math.round(d.card),
+        pending: Math.round(d.pending),
+        count: d.count
+      }));
+
+    // Category & top plants breakdown in period
+    const catTotals = {};
+    const plantTotals = {};
+    for (const inv of filtered) {
+      for (const it of inv.items) {
+        const lineAmt = Number(it.price || 0) * Number(it.qty || 0);
+        const cat = plantCatMap[it.plant_id] || 'Nursery';
+        catTotals[cat] = (catTotals[cat] || 0) + lineAmt;
+        const pKey = it.plant_name || 'Plant item';
+        if (!plantTotals[pKey]) plantTotals[pKey] = { name: pKey, qty: 0, amount: 0 };
+        plantTotals[pKey].qty += Number(it.qty || 0);
+        plantTotals[pKey].amount += lineAmt;
+      }
+    }
+    const categoryRevenue = Object.entries(catTotals)
+      .map(([name, amount]) => ({ name, amount: Math.round(amount) }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 6);
+    const topPlants = Object.values(plantTotals)
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 6)
+      .map(x => ({ ...x, amount: Math.round(x.amount) }));
+
+    // Branch breakdown
+    const branchMap = {};
+    for (const n of Object.values(nurNames)) {
+      branchMap[n] = { name: n, count: 0, revenue: 0, collected: 0, pending: 0 };
+    }
+    for (const inv of filtered) {
+      const bn = inv.nursery_name || 'Kadiyam Mega Nursery';
+      if (!branchMap[bn]) branchMap[bn] = { name: bn, count: 0, revenue: 0, collected: 0, pending: 0 };
+      const b = invSplitAmounts(inv, inv.splits);
+      branchMap[bn].count += 1;
+      branchMap[bn].revenue += Number(inv.total || 0);
+      branchMap[bn].collected += b.cash + b.upi + b.card;
+      branchMap[bn].pending += b.pending;
+    }
+    const branchBreakdown = Object.values(branchMap)
+      .filter(b => b.count > 0 || nurseryId === 0)
+      .map(b => ({
+        name: b.name,
+        count: b.count,
+        revenue: Math.round(b.revenue),
+        collected: Math.round(b.collected),
+        pending: Math.round(b.pending)
+      }))
+      .sort((a, b) => b.revenue - a.revenue);
+
+    const pendingInvoices = allEnriched
+      .filter(inv => inv.paid_status === 'Pending' || (inv.pay_method === 'Credit' && inv.paid_status !== 'Paid'))
+      .map(inv => ({
+        invoice_no: inv.invoice_no,
+        invoice_title: inv.invoice_title,
+        invoice_date: inv.invoice_date,
+        customer: inv.customer,
+        customer_phone: inv.customer_phone,
+        total: Math.round(Number(inv.total || 0)),
+        nursery_name: inv.nursery_name
+      }));
+
+    const collectionRatePct = period.revenue > 0 ? Math.round((period.collected / period.revenue) * 100) : 100;
+    const digitalTotal = period.upi + period.card;
+    const digitalSharePct = period.collected > 0 ? Math.round((digitalTotal / period.collected) * 100) : 0;
+    const cashSharePct = period.collected > 0 ? Math.round((period.cash / period.collected) * 100) : 0;
+    const topMode = [
+      ['UPI', period.upi],
+      ['Cash', period.cash],
+      ['Card', period.card],
+      ['Credit Pending', period.pendingDues]
+    ].sort((a, b) => b[1] - a[1])[0];
+
+    const insights = [];
+    if (today.count > 0) {
+      insights.push(`Today generated ${inr(today.revenue)} across ${today.count} invoice(s): Cash ${inr(today.cash)}, UPI ${inr(today.upi)}, Card ${inr(today.card)}.`);
+    } else {
+      insights.push('No invoices billed yet for today — switch to Last 7 days or record a sale at Sales & POS.');
+    }
+    if (period.pendingDues > 0) {
+      insights.push(`${period.pendingCount} unpaid credit invoice(s) total ${inr(period.pendingDues)} (${100 - collectionRatePct}% uncollected) — use Collect below to reconcile dues.`);
+    } else {
+      insights.push(`100% of billed revenue (${inr(period.revenue)}) has been collected with zero pending dues in this range.`);
+    }
+    if (period.collected > 0) {
+      insights.push(`Digital payments (UPI + Card) make up ${digitalSharePct}% (${inr(digitalTotal)}) of collected funds vs ${cashSharePct}% Cash (${inr(period.cash)}).`);
+    }
+    if (topPlants[0]) {
+      insights.push(`Top seller in range: ${topPlants[0].name} (${topPlants[0].qty} units · ${inr(topPlants[0].amount)}).`);
+    }
+    if (branchBreakdown[0] && branchBreakdown[0].revenue > 0) {
+      insights.push(`Leading branch: ${branchBreakdown[0].name} contributing ${inr(branchBreakdown[0].revenue)} across ${branchBreakdown[0].count} invoice(s).`);
+    }
+
+    return {
+      invoices: filtered,
+      mis: {
+        range,
+        from,
+        to,
+        todayDate: todayIso,
+        counts: {
+          today: allEnriched.filter(i => i.invoice_date === todayIso).length,
+          d7: allEnriched.filter(i => i.invoice_date >= min7).length,
+          d30: allEnriched.filter(i => i.invoice_date >= min30).length,
+          all: allEnriched.length
+        },
+        today,
+        period,
+        dailySeries,
+        categoryRevenue,
+        topPlants,
+        branchBreakdown,
+        pendingInvoices,
+        analysis: {
+          collectionRatePct,
+          digitalSharePct,
+          cashSharePct,
+          topMode: topMode ? topMode[0] : 'UPI',
+          topBranch: branchBreakdown[0] ? branchBreakdown[0].name : 'Kadiyam Mega Nursery',
+          topPlant: topPlants[0] ? topPlants[0].name : '—',
+          insights
+        }
       }
     };
   }
@@ -637,7 +919,10 @@ function createApp(options = {}) {
 
     const posStats = isWorker
       ? { revenue: 0, count: 0 }
-      : db.prepare("SELECT COALESCE(SUM(total), 0) AS revenue, COUNT(*) AS count FROM invoices WHERE date(created_at) = date('now')").get();
+      : db.prepare("SELECT COALESCE(SUM(total), 0) AS revenue, COUNT(*) AS count FROM invoices WHERE COALESCE(NULLIF(invoice_date, ''), date(created_at)) = date('now')").get();
+
+    const invMis = isWorker ? { invoices: [], mis: null } : filterInvoicesAndComputeMis({ range: 'today', nurseryId });
+    const allInvs = isWorker ? [] : filterInvoicesAndComputeMis({ range: 'all', nurseryId }).invoices.slice(0, 100);
 
     const workerLogs = db.prepare('SELECT id, worker_name, action_type, zone_name, qty, note, plant_code, created_at FROM worker_logs ORDER BY id DESC LIMIT 30').all();
     const messagesLog = isWorker ? [] : db.prepare('SELECT id, channel, recipient, template_name, ref_code, status, created_at FROM messages_log ORDER BY id DESC LIMIT 30').all();
@@ -655,6 +940,8 @@ function createApp(options = {}) {
       leads,
       customers,
       quotations,
+      invoices: allInvs,
+      mis: invMis.mis,
       tasks,
       zones,
       posts,
@@ -1838,9 +2125,14 @@ function createApp(options = {}) {
         }
 
         const { invNo, nextInv: nextInvNum } = nextInvoiceNo();
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const invDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.invoiceDate || '')) ? String(body.invoiceDate) : todayIso;
+        const invTitle = String(body.invoiceTitle || '').trim() || (resolved[0] ? `${resolved[0].n}${resolved.length > 1 ? ` + ${resolved.length - 1} more` : ''}` : 'POS Counter Sale');
+        const hasPendingCredit = pay === 'Credit' || splits.some(s => s.method === 'Credit' && Number(s.amount) > 0);
+        const paidStatus = hasPendingCredit ? 'Pending' : 'Paid';
 
-        db.prepare('INSERT INTO invoices (invoice_no, customer, customer_phone, customer_address, pay_method, disc_pct, gst_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, split_payments_json, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-          invNo, customer, customerPhone, customerAddress, pay, disc, gstPct, subtotal, off, dc, tax, tot, loadingTotal, potTotal, transportTotal, JSON.stringify(splits), nurseryId, actor
+        db.prepare('INSERT INTO invoices (invoice_no, invoice_title, invoice_date, customer, customer_phone, customer_address, pay_method, paid_status, disc_pct, gst_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, split_payments_json, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+          invNo, invTitle, invDate, customer, customerPhone, customerAddress, pay, paidStatus, disc, gstPct, subtotal, off, dc, tax, tot, loadingTotal, potTotal, transportTotal, JSON.stringify(splits), nurseryId, actor
         );
 
         const insItem = db.prepare('INSERT INTO invoice_items (invoice_no, plant_id, plant_name, qty, price, variant_id, bag_size, sku, pot_id, pot_name, pot_price, loading_charge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -1983,12 +2275,153 @@ function createApp(options = {}) {
     }
 
     if (method === 'GET' && pathname === '/api/invoices') {
-      if (role === 'worker') return sendJson(res, 403, { error: 'Not allowed.' });
-      const invs = db.prepare('SELECT * FROM invoices ORDER BY created_at DESC, invoice_no DESC LIMIT 50').all().map(inv => ({
-        ...inv,
-        items: db.prepare('SELECT * FROM invoice_items WHERE invoice_no = ? ORDER BY id ASC').all(inv.invoice_no)
-      }));
-      return sendJson(res, 200, { invoices: invs });
+      if (role === 'worker' || !canAccess(role, 'invoices')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const range = urlObj.searchParams.get('range') || 'all';
+      const from = urlObj.searchParams.get('from') || '';
+      const to = urlObj.searchParams.get('to') || '';
+      const q = urlObj.searchParams.get('q') || '';
+      const nId = Number(urlObj.searchParams.get('nurseryId') || 0);
+      const data = filterInvoicesAndComputeMis({ range, from, to, q, nurseryId: role === 'manager' ? 2 : nId });
+      return sendJson(res, 200, data);
+    }
+
+    if (method === 'POST' && pathname === '/api/invoices') {
+      if (role === 'worker' || !canAccess(role, 'invoices')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const body = await readBody(req);
+      const customer = String(body.customer || '').trim() || 'Walk-in customer';
+      const invoiceTitle = String(body.invoiceTitle || '').trim();
+      if (!invoiceTitle) return sendJson(res, 400, { error: 'Custom invoice name / title is required.' });
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.invoiceDate || '')) ? String(body.invoiceDate) : todayIso;
+      const pay = ['Cash', 'UPI', 'Card', 'Credit'].includes(body.payMethod) ? body.payMethod : 'UPI';
+      const paidStatus = pay === 'Credit' ? 'Pending' : (body.paidStatus === 'Pending' ? 'Pending' : 'Paid');
+      const nurseryId = role === 'manager' ? 2 : Math.max(1, Number(body.nurseryId || 1));
+      const phone = String(body.customerPhone || '').trim();
+      const addr = String(body.customerAddress || '').trim();
+      const gstPct = body.gstEnabled === false ? 0 : Math.max(0, Number(body.gstPct ?? 5));
+      const loadingTotal = Math.max(0, Number(body.loadingTotal || 0));
+      const transportTotal = Math.max(0, Number(body.transportTotal || 0));
+      const potTotal = Math.max(0, Number(body.potTotal || 0));
+      const discPct = Math.max(0, Math.min(50, Number(body.discPct || 0)));
+      const plantAmt = Math.max(0, Number(body.amount || 0));
+      const plantId = body.plantId !== undefined && body.plantId !== '' ? Number(body.plantId) : null;
+      const plantRow = plantId !== null && !Number.isNaN(plantId) ? db.prepare('SELECT id, name, code, price FROM plants WHERE id = ?').get(plantId) : null;
+      const qty = Math.max(1, Number(body.qty || 1));
+      const unitRate = plantAmt > 0 ? +(plantAmt / qty).toFixed(2) : (plantRow ? Number(plantRow.price || 0) : 0);
+      const lineTotal = unitRate * qty;
+      const subtotal = lineTotal + potTotal + loadingTotal + transportTotal;
+      if (subtotal <= 0) return sendJson(res, 400, { error: 'Invoice total amount must be greater than zero.' });
+      const discAmt = subtotal * (discPct / 100);
+      const taxAmt = (subtotal - discAmt) * (gstPct / 100);
+      const total = subtotal - discAmt + taxAmt;
+
+      db.exec('BEGIN');
+      try {
+        const { invNo } = nextInvoiceNo();
+        db.prepare('INSERT INTO invoices (invoice_no, invoice_title, invoice_date, customer, customer_phone, customer_address, pay_method, paid_status, disc_pct, gst_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, split_payments_json, nursery_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+          invNo, invoiceTitle, invoiceDate, customer, phone, addr, pay, paidStatus, discPct, gstPct,
+          subtotal, discAmt, taxAmt, total, loadingTotal, potTotal, transportTotal, '[]', nurseryId, actor, `${invoiceDate} 12:00:00`
+        );
+        db.prepare('INSERT INTO invoice_items (invoice_no, plant_id, plant_name, qty, price, bag_size, sku, pot_price, loading_charge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+          invNo, plantRow ? plantRow.id : 0, String(body.itemLabel || (plantRow ? plantRow.name : invoiceTitle)),
+          qty, unitRate, String(body.bagSize || ''), plantRow ? plantRow.code : 'CUSTOM', potTotal ? +(potTotal / qty).toFixed(2) : 0, loadingTotal ? +(loadingTotal / qty).toFixed(2) : 0
+        );
+        const vRow = [invNo, gstPct > 0 ? 'GST invoice' : 'Custom invoice', customer, (db.prepare('SELECT name FROM nurseries WHERE id = ?').get(nurseryId) || { name: 'Kadiyam' }).name.split(' ')[0], inr(total), invoiceDate, paidStatus];
+        const minOrd = db.prepare("SELECT COALESCE(MIN(sort_order), 1) AS m FROM module_records WHERE module_key = 'finance'").get().m;
+        db.prepare('INSERT INTO module_records (module_key, row_json, sort_order) VALUES (?, ?, ?)').run('finance', JSON.stringify(vRow), minOrd - 1);
+        if (paidStatus === 'Pending') {
+          const cRow = db.prepare('SELECT id, outstanding FROM customers WHERE LOWER(name) = LOWER(?)').get(customer);
+          if (cRow) {
+            db.prepare('UPDATE customers SET outstanding = ? WHERE id = ?').run(fmtCompactInr(parseInr(cRow.outstanding) + total), cRow.id);
+          }
+        }
+        addHistory('finance', invNo, `Custom invoice "${invoiceTitle}" (${invoiceDate}) · ${inr(total)}`, actor);
+        db.exec('COMMIT');
+        return sendJson(res, 201, { ok: true, invoiceNo: invNo, invoiceDate, invoiceTitle, total });
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
+
+    const invSettleMatch = /^\/api\/invoices\/([^/]+)\/settle$/.exec(pathname);
+    if (method === 'POST' && invSettleMatch) {
+      if (role === 'worker' || !canAccess(role, 'invoices')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const invNo = decodeURIComponent(invSettleMatch[1]);
+      const body = await readBody(req);
+      const settleMethod = ['Cash', 'UPI', 'Card'].includes(body.method) ? body.method : 'UPI';
+      const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no = ?').get(invNo);
+      if (!inv) return sendJson(res, 404, { error: 'Invoice not found.' });
+      if (inv.paid_status === 'Paid' && inv.pay_method !== 'Credit') {
+        return sendJson(res, 400, { error: 'Invoice is already marked Paid.' });
+      }
+      db.exec('BEGIN');
+      try {
+        let updatedSplits = [];
+        try { updatedSplits = JSON.parse(inv.split_payments_json || '[]'); } catch { updatedSplits = []; }
+        let settledCreditAmt = 0;
+        if (inv.pay_method === 'Split' && updatedSplits.length) {
+          updatedSplits = updatedSplits.map(s => {
+            if (s.method === 'Credit') {
+              settledCreditAmt += Number(s.amount || 0);
+              return { ...s, method: settleMethod };
+            }
+            return s;
+          });
+          db.prepare("UPDATE invoices SET paid_status = 'Paid', split_payments_json = ? WHERE invoice_no = ?").run(JSON.stringify(updatedSplits), invNo);
+        } else {
+          settledCreditAmt = Number(inv.total || 0);
+          db.prepare("UPDATE invoices SET paid_status = 'Paid', pay_method = ? WHERE invoice_no = ?").run(settleMethod, invNo);
+        }
+        const cRow = db.prepare('SELECT id, outstanding FROM customers WHERE LOWER(name) = LOWER(?)').get(inv.customer);
+        if (cRow && settledCreditAmt > 0) {
+          db.prepare('UPDATE customers SET outstanding = ? WHERE id = ?').run(fmtCompactInr(Math.max(0, parseInr(cRow.outstanding) - settledCreditAmt)), cRow.id);
+        }
+        const finRows = getModuleRows('finance');
+        for (const r of finRows) {
+          if (r.row[0] === invNo) {
+            r.row[6] = 'Paid';
+            db.prepare('UPDATE module_records SET row_json = ? WHERE id = ?').run(JSON.stringify(r.row), r.dbId);
+          }
+        }
+        addHistory('finance', invNo, `Pending due ${inr(settledCreditAmt)} collected via ${settleMethod}`, actor);
+        db.exec('COMMIT');
+        return sendJson(res, 200, { ok: true, invoiceNo: invNo, paidStatus: 'Paid', method: settleMethod });
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
+
+    if (method === 'GET' && pathname === '/api/mis') {
+      if (!canAccess(role, 'mis')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const range = urlObj.searchParams.get('range') || 'today';
+      const from = urlObj.searchParams.get('from') || '';
+      const to = urlObj.searchParams.get('to') || '';
+      const nId = Number(urlObj.searchParams.get('nurseryId') || 0);
+      const data = filterInvoicesAndComputeMis({ range, from, to, nurseryId: role === 'manager' ? 2 : nId });
+      return sendJson(res, 200, data.mis);
+    }
+
+    if (method === 'GET' && pathname === '/api/mis/export') {
+      if (!canAccess(role, 'mis')) return sendJson(res, 403, { error: 'Not allowed.' });
+      const range = urlObj.searchParams.get('range') || '30d';
+      const from = urlObj.searchParams.get('from') || '';
+      const to = urlObj.searchParams.get('to') || '';
+      const nId = Number(urlObj.searchParams.get('nurseryId') || 0);
+      const { invoices } = filterInvoicesAndComputeMis({ range, from, to, nurseryId: role === 'manager' ? 2 : nId });
+      const escCsv = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        ['Invoice No', 'Invoice Name', 'Invoice Date', 'Customer', 'Branch', 'Payment Mode', 'Status', 'Subtotal', 'Discount', 'Tax', 'Total'].map(escCsv).join(','),
+        ...invoices.map(i => [i.invoice_no, i.invoice_title, i.invoice_date, i.customer, i.nursery_name, i.pay_method, i.paid_status, i.subtotal, i.discount_amt, i.tax_amt, i.total].map(escCsv).join(','))
+      ];
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="greenos-mis-${range}.csv"`,
+        'Cache-Control': 'no-store'
+      });
+      res.end(lines.join('\n'));
+      return;
     }
 
     if (method === 'POST' && pathname === '/api/quotations') {
@@ -2213,10 +2646,13 @@ function createApp(options = {}) {
           const tax = (subtotal - dc) * 0.05;
           const total = subtotal - dc + q.transport + tax;
           const { invNo } = nextInvoiceNo();
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const qTitle = `Quotation ${qid} · ${q.customer}`;
+          const qPaidStatus = pay === 'Credit' ? 'Pending' : 'Paid';
 
           db.prepare("UPDATE quotations SET status = 'Won', pricing_locked = 1 WHERE id = ?").run(qid);
-          db.prepare('INSERT INTO invoices (invoice_no, customer, pay_method, disc_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, quotation_id, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 1, ?)').run(
-            invNo, q.customer, pay, q.disc, subtotal, dc, tax, total, effectiveLoading, potTotal, qid, actor
+          db.prepare('INSERT INTO invoices (invoice_no, invoice_title, invoice_date, customer, pay_method, paid_status, disc_pct, subtotal, offer_savings, discount_amt, tax_amt, total, loading_total, pot_total, transport_total, quotation_id, nursery_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 1, ?)').run(
+            invNo, qTitle, todayIso, q.customer, pay, qPaidStatus, q.disc, subtotal, dc, tax, total, effectiveLoading, potTotal, q.transport || 0, qid, actor
           );
           const insItem = db.prepare('INSERT INTO invoice_items (invoice_no, plant_id, plant_name, qty, price, variant_id, bag_size, pot_id, pot_name, pot_price, loading_charge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
           const updPns = db.prepare('UPDATE plant_nursery_stock SET stock = MAX(0, stock - ?) WHERE plant_id = ? AND nursery_id = 1');

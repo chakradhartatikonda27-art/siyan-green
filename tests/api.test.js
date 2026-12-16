@@ -874,3 +874,75 @@ test('Quotation image & camera import stores preview image, matches catalogue fr
   assert.equal(draftImg.status, 201);
   assert.match(draftImg.body.quotationId, /^QT-/);
 });
+
+test('Invoices store date filters, custom invoices, MIS revenue/cash/upi/card/pending metrics, and due settlement', async () => {
+  await req('/api/auth/demo-enter', { method: 'POST', body: JSON.stringify({ role: 'owner' }) });
+  const td = new Date().toISOString().slice(0, 10);
+  const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
+
+  // Seeded invoices exist across today, 7d, 30d
+  const rToday = await req('/api/invoices?range=today');
+  assert.equal(rToday.status, 200);
+  assert.ok(rToday.body.invoices.length >= 5);
+  assert.ok(rToday.body.invoices.every(i => i.invoice_date === td));
+
+  const r7 = await req('/api/invoices?range=7d');
+  assert.ok(r7.body.invoices.length > rToday.body.invoices.length);
+
+  const rAll = await req('/api/invoices?range=all');
+  assert.ok(rAll.body.invoices.length >= 9);
+
+  // Custom invoice creation with custom title & separate date (Pending Credit)
+  const customInv = await req('/api/invoices', {
+    method: 'POST',
+    body: JSON.stringify({
+      invoiceTitle: 'Botanical Courtyard Custom Bill',
+      invoiceDate: tenDaysAgo,
+      payMethod: 'Credit',
+      customer: 'Ramesh Landscaping',
+      itemLabel: 'Areca Palm (15x15)',
+      qty: 5,
+      amount: 2000,
+      loadingTotal: 100,
+      transportTotal: 150,
+      gstEnabled: false
+    })
+  });
+  assert.equal(customInv.status, 201);
+  assert.equal(customInv.body.invoiceDate, tenDaysAgo);
+  assert.equal(customInv.body.invoiceTitle, 'Botanical Courtyard Custom Bill');
+  assert.equal(customInv.body.total, 2250);
+
+  // Custom date filter returns our custom invoice by separate invoiceDate
+  const rCustom = await req(`/api/invoices?range=custom&from=${tenDaysAgo}&to=${tenDaysAgo}`);
+  assert.equal(rCustom.status, 200);
+  assert.ok(rCustom.body.invoices.some(i => i.invoice_no === customInv.body.invoiceNo && i.invoice_title === 'Botanical Courtyard Custom Bill'));
+
+  // MIS endpoint reports today + period metrics + analysis + CSV export
+  const misBefore = await req('/api/mis?range=30d');
+  assert.equal(misBefore.status, 200);
+  assert.ok(misBefore.body.today.revenue > 0);
+  assert.ok(misBefore.body.period.cash > 0);
+  assert.ok(misBefore.body.period.upi > 0);
+  assert.ok(misBefore.body.period.card > 0);
+  assert.ok(misBefore.body.period.pendingDues >= 2250);
+  assert.ok(Array.isArray(misBefore.body.analysis.insights) && misBefore.body.analysis.insights.length >= 3);
+  assert.ok(Array.isArray(misBefore.body.dailySeries) && misBefore.body.dailySeries.length >= 2);
+
+  // Settle Pending Credit due via UPI
+  const settle = await req(`/api/invoices/${encodeURIComponent(customInv.body.invoiceNo)}/settle`, {
+    method: 'POST',
+    body: JSON.stringify({ method: 'UPI' })
+  });
+  assert.equal(settle.status, 200);
+  assert.equal(settle.body.paidStatus, 'Paid');
+
+  const misAfter = await req('/api/mis?range=30d');
+  assert.equal(misAfter.body.period.upi, misBefore.body.period.upi + 2250);
+  assert.equal(misAfter.body.period.pendingDues, misBefore.body.period.pendingDues - 2250);
+
+  // CSV export includes custom invoice
+  const csvRes = await req('/api/mis/export?range=30d');
+  assert.equal(csvRes.status, 200);
+  assert.match(csvRes.body, /Botanical Courtyard Custom Bill/);
+});

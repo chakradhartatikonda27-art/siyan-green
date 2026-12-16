@@ -256,9 +256,14 @@ function migrateSchema(db) {
   ensureCol(db, 'stock_ledger', 'variant_id', 'INTEGER');
   ensureCol(db, 'stock_ledger', 'bag_size', "TEXT NOT NULL DEFAULT ''");
   ensureCol(db, 'stock_ledger', 'pot_id', 'INTEGER');
+  ensureCol(db, 'invoices', 'invoice_title', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoices', 'invoice_date', "TEXT NOT NULL DEFAULT ''");
+  ensureCol(db, 'invoices', 'paid_status', "TEXT NOT NULL DEFAULT 'Paid'");
   ensureCol(db, 'plants', 'descr', "TEXT NOT NULL DEFAULT ''");
   ensureCol(db, 'variant_images', 'is_primary', 'INTEGER NOT NULL DEFAULT 0');
   ensureCol(db, 'plant_variants', 'updated_at', "TEXT NOT NULL DEFAULT ''");
+  db.exec("UPDATE invoices SET invoice_date = substr(created_at, 1, 10) WHERE invoice_date = '' OR invoice_date IS NULL;");
+  db.exec("UPDATE invoices SET paid_status = 'Pending' WHERE pay_method = 'Credit' AND paid_status = 'Paid';");
 }
 
 function seedEnhancements(db) {
@@ -386,6 +391,120 @@ function seedEnhancements(db) {
       const v = db.prepare('SELECT * FROM plant_variants WHERE plant_id = ? ORDER BY id ASC LIMIT 1').get(qi.plant_id);
       if (v) {
         updQi.run(v.id, v.bag_size, qi.rate, v.loading_charge, qi.id);
+      }
+    }
+  }
+
+  // Seed realistic stored invoices across Today, Last 7 days & Last 1 month when empty
+  const invCount = db.prepare('SELECT COUNT(*) AS c FROM invoices').get().c;
+  if (invCount === 0) {
+    const dayIso = off => {
+      const d = new Date(Date.now() + off * 86400000);
+      return d.toISOString().slice(0, 10);
+    };
+    const insInv = db.prepare(`INSERT INTO invoices (
+      invoice_no, invoice_title, invoice_date, customer, customer_phone, customer_address,
+      pay_method, paid_status, disc_pct, gst_pct, subtotal, offer_savings, discount_amt,
+      tax_amt, total, loading_total, pot_total, transport_total, split_payments_json,
+      nursery_id, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const insInvItem = db.prepare(`INSERT INTO invoice_items (
+      invoice_no, plant_id, plant_name, qty, price, variant_id, bag_size,
+      sku, pot_id, pot_name, pot_price, loading_charge
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+
+    const seedInvs = [
+      {
+        no: 'INV-26-4470', title: 'Morning Villa Patio Order', off: 0, time: '09:15:00',
+        cust: 'Ramesh Landscaping', phone: '98480 44120', addr: 'MVP Colony, Visakhapatnam',
+        pay: 'UPI', status: 'Paid', disc: 0, gst: 5, loading: 350, pot: 450, transport: 200,
+        splits: [], nursery: 1, by: 'Receptionist',
+        items: [{ pname: 'Areca Palm', name: 'Areca Palm (15×15)', qty: 10, rate: 400, bag: '15×15', potName: 'Ceramic Planter', potPrice: 150, load: 25 }]
+      },
+      {
+        no: 'INV-26-4469', title: 'Counter Walk-in · Flowers & Pots', off: 0, time: '11:05:00',
+        cust: 'Walk-in customer', phone: '99123 77810', addr: 'Kadiyam Counter 1',
+        pay: 'Cash', status: 'Paid', disc: 0, gst: 0, loading: 80, pot: 300, transport: 0,
+        splits: [], nursery: 1, by: 'Receptionist',
+        items: [{ pname: 'Hibiscus', name: 'Hibiscus (11×11)', qty: 12, rate: 140, bag: '11×11', potName: 'Terracotta 10"', potPrice: 90, load: 8 }]
+      },
+      {
+        no: 'INV-26-4468', title: 'Resort Avenue Palms Lot', off: 0, time: '14:20:00',
+        cust: 'Seaview Grand Hotel', phone: '98490 33219', addr: 'Beach Road, Visakhapatnam',
+        pay: 'Split', status: 'Paid', disc: 5, gst: 5, loading: 600, pot: 0, transport: 850,
+        splits: [{ method: 'Cash', amount: 12000 }, { method: 'UPI', amount: 17118 }], nursery: 2, by: 'Manager',
+        items: [{ pname: 'Royal Palm', name: 'Royal Palm (22×22)', qty: 12, rate: 2200, bag: '22×22', potName: '', potPrice: 0, load: 50 }]
+      },
+      {
+        no: 'INV-26-4467', title: 'Studio Indoor Desk Plants', off: 0, time: '16:10:00',
+        cust: 'TechPark Interiors', phone: '90001 55210', addr: 'HITEC City, Hyderabad',
+        pay: 'Card', status: 'Paid', disc: 0, gst: 5, loading: 150, pot: 900, transport: 350,
+        splits: [], nursery: 3, by: 'Owner',
+        items: [{ pname: 'Snake Plant', name: 'Snake Plant (9×10)', qty: 20, rate: 180, bag: '9×10', potName: 'Matte White Pot', potPrice: 120, load: 7 }]
+      },
+      {
+        no: 'INV-26-4466', title: 'Municipal Park Saplings Credit', off: 0, time: '17:05:00',
+        cust: 'Green Vista Landscapes', phone: '98480 11223', addr: 'Madhurawada, Visakhapatnam',
+        pay: 'Credit', status: 'Pending', disc: 0, gst: 5, loading: 450, pot: 0, transport: 600,
+        splits: [], nursery: 1, by: 'Owner',
+        items: [{ pname: 'Areca Palm', name: 'Areca Palm (15×15)', qty: 30, rate: 400, bag: '15×15', potName: '', potPrice: 0, load: 25 }]
+      },
+      {
+        no: 'INV-26-4465', title: 'Weekly Garden Maintenance Supply', off: -2, time: '12:30:00',
+        cust: 'Meridian School', phone: '94401 88100', addr: 'Rajahmundry Highway',
+        pay: 'UPI', status: 'Paid', disc: 5, gst: 5, loading: 280, pot: 0, transport: 400,
+        splits: [], nursery: 1, by: 'Manager',
+        items: [{ pname: 'Hibiscus', name: 'Hibiscus (9×10)', qty: 40, rate: 95, bag: '9×10', potName: '', potPrice: 0, load: 7 }]
+      },
+      {
+        no: 'INV-26-4464', title: 'Farmhouse Boundary Trees', off: -4, time: '15:45:00',
+        cust: 'Surya Estates', phone: '99890 12004', addr: 'Anakapalli Road',
+        pay: 'Credit', status: 'Pending', disc: 0, gst: 5, loading: 700, pot: 0, transport: 1200,
+        splits: [], nursery: 2, by: 'Owner',
+        items: [{ pname: 'Royal Palm', name: 'Royal Palm (22×22)', qty: 8, rate: 2200, bag: '22×22', potName: '', potPrice: 0, load: 50 }]
+      },
+      {
+        no: 'INV-26-4463', title: 'Weekend Counter Flowering Rush', off: -6, time: '10:40:00',
+        cust: 'Anitha Reddy', phone: '97012 44509', addr: 'Bhimavaram',
+        pay: 'Cash', status: 'Paid', disc: 0, gst: 0, loading: 120, pot: 450, transport: 0,
+        splits: [], nursery: 1, by: 'Receptionist',
+        items: [{ pname: 'Hibiscus', name: 'Hibiscus (11×11)', qty: 18, rate: 140, bag: '11×11', potName: 'Terracotta 10"', potPrice: 90, load: 8 }]
+      },
+      {
+        no: 'INV-26-4462', title: 'Monthly Corporate Campus Restock', off: -16, time: '13:15:00',
+        cust: 'City Parks Department', phone: '94400 77001', addr: 'Gachibowli, Hyderabad',
+        pay: 'Card', status: 'Paid', disc: 10, gst: 5, loading: 950, pot: 1800, transport: 1500,
+        splits: [], nursery: 3, by: 'Owner',
+        items: [{ pname: 'Snake Plant', name: 'Snake Plant (11×11)', qty: 60, rate: 220, bag: '11×11', potName: 'Matte White Pot', potPrice: 120, load: 10 }]
+      }
+    ];
+
+    for (const inv of seedInvs) {
+      const dStr = dayIso(inv.off);
+      const plantSub = inv.items.reduce((s, it) => s + it.qty * it.rate, 0);
+      const subtotal = plantSub + inv.pot + inv.loading + inv.transport;
+      const discAmt = Math.round(plantSub * (inv.disc / 100));
+      const taxable = Math.max(0, subtotal - discAmt);
+      const taxAmt = Math.round(taxable * (inv.gst / 100));
+      const total = taxable + taxAmt;
+      let splits = inv.splits;
+      if (inv.pay === 'Split' && splits.length === 2) {
+        const half = Math.round(total * 0.4);
+        splits = [{ method: 'Cash', amount: half }, { method: 'UPI', amount: total - half }];
+      }
+      insInv.run(
+        inv.no, inv.title, dStr, inv.cust, inv.phone, inv.addr,
+        inv.pay, inv.status, inv.disc, inv.gst, subtotal, 0, discAmt,
+        taxAmt, total, inv.loading, inv.pot, inv.transport, JSON.stringify(splits),
+        inv.nursery, inv.by, `${dStr} ${inv.time}`
+      );
+      for (const it of inv.items) {
+        const pl = db.prepare('SELECT id, code FROM plants WHERE name = ? LIMIT 1').get(it.pname) || db.prepare('SELECT id, code FROM plants ORDER BY id ASC LIMIT 1').get();
+        const v = pl ? db.prepare('SELECT id, sku FROM plant_variants WHERE plant_id = ? LIMIT 1').get(pl.id) : null;
+        insInvItem.run(
+          inv.no, pl ? pl.id : 0, it.name, it.qty, it.rate,
+          v ? v.id : null, it.bag, v ? v.sku : (pl ? pl.code : ''), null, it.potName, it.potPrice, it.load
+        );
       }
     }
   }

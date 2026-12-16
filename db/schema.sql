@@ -135,10 +135,13 @@ CREATE TABLE IF NOT EXISTS nursery_zones (
 
 CREATE TABLE IF NOT EXISTS invoices (
   invoice_no TEXT PRIMARY KEY,
+  invoice_title TEXT NOT NULL DEFAULT '',
+  invoice_date TEXT NOT NULL DEFAULT (date('now')),
   customer TEXT NOT NULL,
   customer_phone TEXT NOT NULL DEFAULT '',
   customer_address TEXT NOT NULL DEFAULT '',
   pay_method TEXT NOT NULL,
+  paid_status TEXT NOT NULL DEFAULT 'Paid',
   disc_pct REAL NOT NULL DEFAULT 0,
   gst_pct REAL NOT NULL DEFAULT 5,
   subtotal REAL NOT NULL,
