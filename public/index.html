@@ -433,10 +433,31 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
 .mis-rep{background:linear-gradient(180deg,#fff,#fafcf8);border:1.5px solid var(--sage)}
 .mis-ins{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .mis-ins li{display:flex;gap:9px;align-items:flex-start;background:#f4f8f1;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13.5px}
-.inv-sum{display:flex;gap:8px 16px;flex-wrap:wrap;background:#f5f8f2;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:10px}
+.inv-k4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.inv-bar{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
+.inv-row1{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inv-row2{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inv-row2 .srchw{flex:1 1 280px;max-width:440px}
+.inv-card{padding:0;overflow:hidden}
+.inv-card .tw{margin:0;border-top:0}
+.inv-card th{padding:11px 16px;font-size:11.5px;background:#f7f9f5;border-bottom:1px solid var(--line)}
+.inv-card td{padding:13px 16px}
+@media(max-width:980px){
+ .inv-card .tw{margin:0}
+ .inv-card .tw tbody tr{padding:14px;gap:8px 12px}
+ .inv-card .tw td:nth-child(3){display:block!important;grid-column:1}
+ .inv-card .tw td:nth-child(4){display:block!important;grid-column:2;grid-row:2;text-align:right;align-self:start}
+ .inv-card .tw td:nth-child(4) .inv-sub{justify-content:flex-end}
+ .inv-card .tw td:nth-child(5){grid-column:1/-1;justify-self:stretch}
+ .inv-card .tw td:nth-child(5) .row{justify-content:flex-end}
+ .inv-card .tw td[data-label]::before{display:none!important}
+}
+.inv-no{display:inline-block;font:600 11.5px ui-monospace,Menlo,monospace;background:#eef3ec;color:var(--forest);padding:2px 7px;border-radius:6px;letter-spacing:.01em}
+.inv-sub{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.inv-paytag{display:inline-block;font:600 11.5px var(--fb);color:var(--muted);background:#f3f6f1;border:1px solid var(--line);padding:1px 8px;border-radius:999px}
 .mis-rep .tw{margin:0;border:1px solid var(--line);border-radius:12px}
-.mis-rep .tw th,.mis-rep .tw td,.inv-card .tw th,.inv-card .tw td{padding:9px 11px}
-@media(max-width:700px){.pos-ctrls{justify-content:flex-start;width:100%}.pos-ctrls .srchw{flex:1 1 100%;max-width:none}.mis-k5{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mk b{font-size:20px}}
+.mis-rep .tw th,.mis-rep .tw td{padding:9px 11px}
+@media(max-width:700px){.pos-ctrls{justify-content:flex-start;width:100%}.pos-ctrls .srchw{flex:1 1 100%;max-width:none}.mis-k5{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mk b{font-size:20px}.inv-k4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inv-row2 .srchw{max-width:none;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -584,7 +605,7 @@ let INVOICES = [];
 let MIS = null;
 let AUTH_USER = null;
 
-const S={enq:[],combos:[],last:null,sub:'',og:new Set(),lang:'en',role:'owner',nur:0,cart:[],disc:0,pay:'UPI',inv:4471,cat:'All',q:'',gq:'',it:'All',rng:'Year',crm:'Pipeline',qsel:0,movTab:'today',varId:null,potPreview:0,matchedBag:'',posFlt:'all',posBag:'',manualLoad:null,transport:0,gstOn:true,posCustQ:'',posCust:{sel:'Walk-in customer',name:'',phone:'',address:'',showEdit:false},split:[{method:'Cash',amount:0},{method:'UPI',amount:0}],invRng:'all',invFrom:'',invTo:'',invQ:'',misRng:'today',misFrom:'',misTo:'',qb:null,imp:null,w:{lang:'en',scr:'home',act:'',zone:0,q:10}};
+const S={enq:[],combos:[],last:null,sub:'',og:new Set(),lang:'en',role:'owner',nur:0,cart:[],disc:0,pay:'UPI',inv:4471,cat:'All',q:'',gq:'',it:'All',rng:'Year',crm:'Pipeline',qsel:0,movTab:'today',varId:null,potPreview:0,matchedBag:'',posFlt:'all',posBag:'',manualLoad:null,transport:0,gstOn:true,posCustQ:'',posCust:{sel:'Walk-in customer',name:'',phone:'',address:'',showEdit:false},split:[{method:'Cash',amount:0},{method:'UPI',amount:0}],invRng:'all',invPay:'all',invFrom:'',invTo:'',invQ:'',misRng:'today',misFrom:'',misTo:'',qb:null,imp:null,w:{lang:'en',scr:'home',act:'',zone:0,q:10}};
 const fmtBag=b=>/^\d+x\d+$/i.test(String(b||''))?String(b).replace(/x/i,'×'):String(b||'—');
 const normBag=s=>{const m=/(\d{1,2})\s*(?:x|×|\*|by)\s*(\d{1,2})/i.exec(String(s||''));return m?`${m[1]}x${m[2]}`:String(s||'').trim()};
 const parseSearchQ=raw=>{let w=String(raw||'').toLowerCase().trim(),bag='';const m=/(\d{1,2})\s*(?:x|×|\*|by)\s*(\d{1,2})(?:\s*(?:bag\s*size|bag|size|inch|in))?/i.exec(w);if(m){bag=`${m[1]}x${m[2]}`;w=w.replace(m[0],' ')}w=w.replace(/\b(?:bag\s*size|size|search|find|show|plants?|with\s+pot)\b/gi,' ').replace(/[,.;!?]+/g,' ').replace(/\s+/g,' ').trim();return{clean:w,bag}};
@@ -865,12 +886,42 @@ V.mis=()=>{
  </section>`;
 };
 
+const fmtInvDt=iso=>{if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso))return String(iso||'');const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
 V.invoices=()=>{
- const td=invIsoAgo(0),allInvs=filterStoredInvoices('all'),list=filterStoredInvoices(S.invRng||'all',S.invFrom,S.invTo,S.invQ);
- const sum=summarizeInvList(list);
- return ph('Invoices','Stored bills & tax invoices with separate invoice dates, custom names, and pending dues collection.',`<a class="btn" href="#mis">${ic('chart')} MIS Dashboard</a><button class="btn pri" data-act="addinv">${ic('plus')} Custom invoice</button><a class="btn" href="#pos">${ic('cart')} New POS sale</a>`,['orchid'])+
- `<div class="mis-bar"><div class="chips">${[['today',`Today invoices (${filterStoredInvoices('today').length})`],['7d',`Last 7 days (${filterStoredInvoices('7d').length})`],['30d',`Last 1 month (${filterStoredInvoices('30d').length})`],['all',`All (${allInvs.length})`],['custom','Custom']].map(([k,lb])=>`<button type="button" class="chip ${(S.invRng||'all')===k?'on':''}" data-act="invrng" data-v="${k}">${lb}</button>`).join('')}</div>${srchBox('invq',S.invQ||'','invQ','Search custom name, no., customer, plant...')}${(S.invRng||'all')==='custom'?`<div class="mis-dates" style="flex-basis:100%"><label class="mut">From <input type="date" value="${esc(S.invFrom)}" data-chg="invdate" data-f="invFrom"></label><label class="mut">To <input type="date" value="${esc(S.invTo)}" data-chg="invdate" data-f="invTo"></label></div>`:''}</div>`+
- `<div class="card inv-card"><div class="inv-sum"><span><b>${sum.count}</b> invoice(s)</span><span>Billed: <b>${inr(sum.revenue)}</b></span><span>Cash: <b>${inr(sum.cash)}</b></span><span>UPI: <b>${inr(sum.upi)}</b></span><span>Card: <b>${inr(sum.card)}</b></span><span style="color:${sum.pendingDues?'var(--bad)':'var(--botanical)'}">Pending Dues: <b>${inr(sum.pendingDues)}</b></span></div>${tbl(['Invoice Date','Custom Name & No','Customer','Items','Payment','Total','Status','Action'],list.map(inv=>{const payStr=inv.pay_method==='Split'&&(inv.splits||[]).length?`Split (${inv.splits.map(s=>`${s.method} ${inr(s.amount)}`).join('+')})`:inv.pay_method;const firstItem=(inv.items&&inv.items[0])?`${esc(inv.items[0].plant_name)} × ${inv.items[0].qty}${inv.items.length>1?` +${inv.items.length-1}`:''}`:'Custom entry';return{at:`data-act="invview" data-no="${esc(inv.invoice_no)}"`,c:[`<b>${esc(inv.invoice_date||td)}</b><br><small class="mut">${esc((inv.nursery_name||'').split(' ')[0])}</small>`,`<b>${esc(inv.invoice_title||'Nursery Sale')}</b><br><small class="mut">${esc(inv.invoice_no)}</small>`,esc(inv.customer)+(inv.customer_phone?`<br><small class="mut">${esc(inv.customer_phone)}</small>`:''),firstItem,esc(payStr),`<b>${inr(inv.total)}</b>`,pill(inv.paid_status||'Paid',inv.paid_status==='Pending'?'bad':'ok'),`<div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" style="min-height:30px;padding:3px 9px;font-size:12px" data-act="invview" data-no="${esc(inv.invoice_no)}">View</button>${inv.paid_status==='Pending'?`<button type="button" class="btn sun" style="min-height:30px;padding:3px 9px;font-size:12px" data-act="settleinv" data-no="${esc(inv.invoice_no)}">Collect</button>`:''}</div>`]}}))}</div>`;
+ const td=invIsoAgo(0),allScoped=filterStoredInvoices('all'),todayList=filterStoredInvoices('today'),todaySum=summarizeInvList(todayList);
+ const baseList=filterStoredInvoices(S.invRng||'all',S.invFrom,S.invTo,S.invQ),stFlt=S.invPay||'all';
+ const list=stFlt==='all'?baseList:baseList.filter(i=>(i.paid_status||'Paid')===stFlt);
+ const sum=summarizeInvList(baseList);
+ return ph('Invoices','Create bills, review stored invoices by date, and collect pending customer dues.',`<a class="btn" href="#mis">${ic('chart')} MIS Dashboard</a><button class="btn pri" data-act="addinv">${ic('plus')} New custom invoice</button><a class="btn" href="#pos">${ic('cart')} POS Counter</a>`,['orchid'])+
+ `<div class="inv-k4">
+  <div class="mk rev"><span>Total Billed <span class="pill">${baseList.length} bills</span></span><b>${inr(sum.revenue)}</b><small>Avg bill ${inr(sum.avgBill)}</small></div>
+  <div class="mk"><span>Collected <span class="pill ok">${sum.revenue?Math.round(sum.collected/sum.revenue*100):100}%</span></span><b>${inr(sum.collected)}</b><small>Cash ${inr(sum.cash)} · UPI ${inr(sum.upi)} · Card ${inr(sum.card)}</small></div>
+  <button type="button" class="mk due" style="text-align:left;cursor:pointer;border:1px solid var(--line)" data-act="invpay" data-v="${stFlt==='Pending'?'all':'Pending'}"><span>Pending Dues <span class="pill ${sum.pendingDues?'bad':'ok'}">${sum.pendingCount} unpaid</span></span><b>${inr(sum.pendingDues)}</b><small>${stFlt==='Pending'?'Showing pending only · tap to show all':'Tap to filter unpaid dues'}</small></button>
+  <div class="mk upi"><span>Today's Invoices <span class="pill info">${todaySum.count} today</span></span><b>${inr(todaySum.revenue)}</b><small>${fmtInvDt(td)}</small></div>
+ </div>`+
+ `<div class="inv-bar">
+  <div class="inv-row1">
+   <div class="chips">${[['today',`Today (${todayList.length})`],['7d',`Last 7 days (${filterStoredInvoices('7d').length})`],['30d',`Last 1 month (${filterStoredInvoices('30d').length})`],['all',`All (${allScoped.length})`],['custom','Custom dates']].map(([k,lb])=>`<button type="button" class="chip ${(S.invRng||'all')===k?'on':''}" data-act="invrng" data-v="${k}">${lb}</button>`).join('')}</div>
+   <div class="pos-seg" role="group" aria-label="Invoice status">${[['all',`All (${baseList.length})`],['Paid',`Paid (${baseList.filter(i=>(i.paid_status||'Paid')==='Paid').length})`],['Pending',`Pending (${baseList.filter(i=>i.paid_status==='Pending').length})`]].map(([k,lb])=>`<button type="button" class="${stFlt===k?'on':''}" data-act="invpay" data-v="${k}">${lb}</button>`).join('')}</div>
+  </div>
+  <div class="inv-row2">
+   ${srchBox('invq',S.invQ||'','invQ','Search by invoice name, INV no., customer or phone...')}
+   ${(S.invRng||'all')==='custom'?`<div class="mis-dates"><label class="mut">From <input type="date" value="${esc(S.invFrom)}" data-chg="invdate" data-f="invFrom"></label><label class="mut">To <input type="date" value="${esc(S.invTo)}" data-chg="invdate" data-f="invTo"></label></div>`:`<span class="mut">Showing <b>${list.length}</b> of ${allScoped.length} stored invoices · tap any row to open receipt</span>`}
+  </div>
+ </div>`+
+ `<div class="card inv-card">${tbl(['Invoice & Date','Customer','Items & Payment','Amount',''],list.map(inv=>{
+  const dtFmt=fmtInvDt(inv.invoice_date||td),brShort=(inv.nursery_name||'').split(' ')[0];
+  const payStr=inv.pay_method==='Split'&&(inv.splits||[]).length?`Split (${inv.splits.map(s=>`${s.method} ${inr(s.amount)}`).join(' + ')})`:inv.pay_method;
+  const firstItem=(inv.items&&inv.items[0])?`${esc(inv.items[0].plant_name)} × ${inv.items[0].qty}${inv.items.length>1?` (+${inv.items.length-1} more)`:''}`:'Custom invoice';
+  const isPend=inv.paid_status==='Pending';
+  return{at:`data-act="invview" data-no="${esc(inv.invoice_no)}"`,c:[
+   `<b>${esc(inv.invoice_title||'Nursery Sale')}</b><div class="inv-sub"><span class="inv-no">${esc(inv.invoice_no)}</span><span>${esc(dtFmt)}</span><span>· ${esc(brShort)}</span></div>`,
+   `<b>${esc(inv.customer)}</b>${inv.customer_phone?`<div class="inv-sub">${esc(inv.customer_phone)}</div>`:''}`,
+   `<div>${firstItem}</div><div class="inv-sub"><span class="inv-paytag">${esc(payStr)}</span></div>`,
+   `<div style="white-space:nowrap"><b>${inr(inv.total)}</b><div class="inv-sub" style="margin-top:3px">${pill(inv.paid_status||'Paid',isPend?'bad':'ok')}</div></div>`,
+   `<div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end"><button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-act="invview" data-no="${esc(inv.invoice_no)}">View</button>${isPend?`<button type="button" class="btn sun" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-act="settleinv" data-no="${esc(inv.invoice_no)}">Collect</button>`:''}</div>`
+  ]};
+ }))}</div>`;
 };
 
 V.nurseries=()=>ph('My Nurseries','Three locations, one stock book. Open a nursery to see only its numbers.',`<button class="btn pri" data-act="addnur">${ic('plus')} Add nursery</button>`,['coconut'])+`<div class="g g3">${NURS.map((n,i)=>`<div class="card" style="padding:0;overflow:hidden"><div class="pcv" style="height:170px">${plant(n.art_type)}</div><div style="padding:16px;display:flex;flex-direction:column;gap:10px"><div><h3>${esc(n.name)}</h3><div class="mut">${esc(n.city)} · ${esc(n.scale)}</div></div><div class="spec"><div><small>Plants</small><b>${P.reduce((a,p)=>a+((p.byNursery&&p.byNursery[n.id])?p.byNursery[n.id].stock:Math.round(p.stock*n.share)),0).toLocaleString('en-IN')}</b></div><div><small>Revenue this month</small><b>₹${n.revenue_month} L</b></div><div><small>Employees</small><b>${n.employees_count}</b></div><div><small>Open</small><b>${esc(n.hours)}</b></div></div><div class="row sp"><span class="mut">Manager: ${esc(n.manager_name)}</span><button class="btn pri" data-act="nur" data-v="${i+1}">Open nursery</button></div></div></div>`).join('')}</div>`;
@@ -1100,9 +1151,10 @@ const A={close,
  selq:d=>{S.qsel=+d.i;rr()},
  misrng:d=>{S.misRng=d.v;rr()},
  invrng:d=>{S.invRng=d.v;rr()},
+ invpay:d=>{S.invPay=d.v;rr()},
  invview:d=>{const inv=(INVOICES||[]).find(x=>x.invoice_no===d.no);if(inv)showStoredInvoice(inv,d.v||'a4')},
  settleinv:d=>{const inv=(INVOICES||[]).find(x=>x.invoice_no===d.no);if(!inv)return;open(form(`Collect Pending Due · ${inv.invoice_no}`,`${esc(inv.customer)} · ${esc(inv.invoice_title||'')} · Due ${inr(inv.total)}`,`<label class="fld">Payment mode received<select name="method"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option></select></label>`,'settleinv',`data-no="${esc(inv.invoice_no)}"`),'md')},
- addinv:()=>{const td=invIsoAgo(0);open(form('Record Custom Invoice','Save an invoice with a custom name and separate invoice date.',`<label class="fld">Custom invoice name / title *<input name="invoiceTitle" required placeholder="e.g. Villa Landscaping Phase 2"></label><div class="g" style="grid-template-columns:1fr 1fr;gap:8px"><label class="fld">Invoice date *<input name="invoiceDate" type="date" value="${td}" required></label><label class="fld">Payment mode<select name="payMethod"><option value="UPI">UPI (Paid)</option><option value="Cash">Cash (Paid)</option><option value="Card">Card (Paid)</option><option value="Credit">Credit (Pending Due)</option></select></label></div><div class="g" style="grid-template-columns:1fr 1fr;gap:8px"><label class="fld">Customer name<input name="customer" value="Walk-in customer" list="inv-cust-list" required><datalist id="inv-cust-list">${CUST.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label><label class="fld">Phone (optional)<input name="customerPhone" inputmode="tel"></label></div><div class="g" style="grid-template-columns:1fr 1fr;gap:8px"><label class="fld">Plant / item description<input name="itemLabel" placeholder="e.g. Areca Palm (15×15)" required></label><label class="fld">Quantity<input name="qty" type="number" min="1" value="10" required></label></div><div class="g" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><label class="fld">Plants total (₹)<input name="amount" type="number" min="1" value="4000" required></label><label class="fld">Loading (₹)<input name="loadingTotal" type="number" min="0" value="150"></label><label class="fld">Transport (₹)<input name="transportTotal" type="number" min="0" value="0"></label></div><label class="row" style="gap:8px"><input type="checkbox" name="gstEnabled" checked style="accent-color:var(--botanical);width:16px;height:16px"> Apply 5% GST</label>`,'addinv'),'md wide')},
+ addinv:()=>{const td=invIsoAgo(0);open(form('New Custom Invoice','Create an invoice with a custom title and separate invoice date.',`<label class="fld">Custom invoice name / title *<input name="invoiceTitle" required placeholder="e.g. Villa Landscaping Phase 2"></label><div class="g" style="grid-template-columns:1fr 1fr;gap:8px"><label class="fld">Invoice date *<input name="invoiceDate" type="date" value="${td}" required></label><label class="fld">Payment mode<select name="payMethod"><option value="UPI">UPI (Paid)</option><option value="Cash">Cash (Paid)</option><option value="Card">Card (Paid)</option><option value="Credit">Credit (Pending Due)</option></select></label></div><div class="g" style="grid-template-columns:1fr 1fr;gap:8px"><label class="fld">Customer name<input name="customer" value="Walk-in customer" list="inv-cust-list" required><datalist id="inv-cust-list">${CUST.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label><label class="fld">Phone (optional)<input name="customerPhone" inputmode="tel"></label></div><div class="g" style="grid-template-columns:2fr 1fr;gap:8px"><label class="fld">Plant / item description *<input name="itemLabel" placeholder="e.g. Areca Palm (15×15)" required></label><label class="fld">Quantity<input name="qty" type="number" min="1" value="10" required></label></div><div class="g" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><label class="fld">Plants total (₹)<input id="ci-amt" name="amount" type="number" min="1" value="4000" data-chg="ciTot" required></label><label class="fld">Loading (₹)<input id="ci-ld" name="loadingTotal" type="number" min="0" value="150" data-chg="ciTot"></label><label class="fld">Transport (₹)<input id="ci-tr" name="transportTotal" type="number" min="0" value="0" data-chg="ciTot"></label></div><div class="row sp" style="background:#f5f8f2;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><label class="row" style="gap:8px;cursor:pointer"><input id="ci-gst" type="checkbox" name="gstEnabled" data-chg="ciTot" checked style="accent-color:var(--botanical);width:16px;height:16px"> Apply 5% GST</label><b>Total: <span id="ci-total">₹4,358</span></b></div>`,'addinv'),'md wide')},
  qst:async d=>{const q=Q[S.qsel];if(!q)return;try{await api(`/api/quotations/${q.id}`,{method:'PATCH',body:JSON.stringify({status:d.v})});await hydrate();rr();toast(d.v=='Approved'?q.id+' approved. Pricing snapshot is now locked.':q.id+' sent to the customer on WhatsApp')}catch(e){toast(e.message,1)}},
  qmail:async()=>{const q=Q[S.qsel];if(!q)return;try{await api(`/api/quotations/${q.id}`,{method:'PATCH',body:JSON.stringify({status:'Sent',channel:'email'})});await hydrate();rr();toast(q.id+' PDF emailed to the customer')}catch(e){toast(e.message,1)}},
  qconv:async()=>{const q=Q[S.qsel];if(!q)return;try{const r=await api(`/api/quotations/${q.id}/convert`,{method:'POST',body:JSON.stringify({mode:'order'})});await hydrate();rr();toast(q.id+' converted to order '+r.orderNo+'. Variant & pot stock reserved.')}catch(e){toast(e.message,1)}},
@@ -1255,7 +1307,8 @@ async gst(el){const d=el.dataset;try{await api(`/api/modules/${d.k}/${d.i}`,{met
  splitm(el){const s=S.split[+el.dataset.si];if(s){s.method=el.value;rr()}},
  splita(el){const s=S.split[+el.dataset.si];if(s){s.amount=Math.max(0,+el.value||0);rr()}},
  misdate(el){S[el.dataset.f]=el.value;S.misRng='custom';rr()},
- invdate(el){S[el.dataset.f]=el.value;S.invRng='custom';rr()}};
+ invdate(el){S[el.dataset.f]=el.value;S.invRng='custom';rr()},
+ ciTot(){const sub=(+($('#ci-amt')?.value||0))+(+($('#ci-ld')?.value||0))+(+($('#ci-tr')?.value||0)),gst=$('#ci-gst')?.checked?sub*.05:0;if($('#ci-total'))$('#ci-total').textContent=inr(sub+gst)}};
 
 /* ---------- wiring ---------- */
 function nav(){$('#nav').innerHTML=NAV.map(([g,l])=>{const v=l.filter(x=>can(x[0]));return v.length?`<div class="ng"><div class="nh">${tr(g)}</div>${v.map(([k,t,i])=>`<a href="#${k}" class="${k==S.route?'on':''}" ${k==S.route?'aria-current="page"':''}>${ic(i,20)}${tr(t)}</a>`).join('')}</div>`:''}).join('');
