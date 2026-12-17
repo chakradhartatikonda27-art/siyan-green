@@ -433,31 +433,39 @@ html,body{height:100dvh;overscroll-behavior-y:contain}
 .mis-rep{background:linear-gradient(180deg,#fff,#fafcf8);border:1.5px solid var(--sage)}
 .mis-ins{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .mis-ins li{display:flex;gap:9px;align-items:flex-start;background:#f4f8f1;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13.5px}
-.inv-k4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.inv-bar{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
-.inv-row1{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.inv-row2{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.inv-row2 .srchw{flex:1 1 280px;max-width:440px}
-.inv-card{padding:0;overflow:hidden}
-.inv-card .tw{margin:0;border-top:0}
-.inv-card th{padding:11px 16px;font-size:11.5px;background:#f7f9f5;border-bottom:1px solid var(--line)}
-.inv-card td{padding:13px 16px}
+.inv-head{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:4px 2px}
+.inv-head h1{font-size:28px;line-height:1.15}.inv-head .mut{margin-top:4px}
+.gs-k4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.gsk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;border-top:3px solid var(--forest);box-shadow:0 1px 2px rgba(20,67,47,.04);text-align:left;display:flex;flex-direction:column;gap:4px}
+.gsk.rev{border-top-color:#d89c2b}.gsk.col{border-top-color:var(--botanical)}.gsk.out{border-top-color:#c98a12;cursor:pointer}.gsk.cnt{border-top-color:#68776e}
+.gsk span{font:600 11px var(--fb);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gsk b{font:800 26px var(--fd);font-variant-numeric:tabular-nums;color:var(--ink);margin:2px 0}
+.gsk small{font-size:12.5px;color:var(--muted)}
+.gs-back{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(20,67,47,.04)}
+.gs-back-h{display:flex;gap:8px;align-items:center;font:700 14.5px var(--fd);margin-bottom:10px;color:var(--ink)}
+.gs-back-row{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;transition:background .12s;flex-wrap:wrap}
+.gs-back-row:hover{background:#f7faf5}
+.gs-wrap{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(20,67,47,.04);overflow:hidden}
+.gs-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);background:#fff}
+.gs-bar .srchw{flex:1 1 280px;max-width:none}
+.gs-bar .srch{border-radius:10px;background:#fafbf8;padding:8px 12px}
+.gs-bar .sel{border-radius:10px;padding:8px 30px 8px 12px;font-size:13.5px;background-color:#fafbf8}
+.gs-wrap .tw{margin:0;border-top:0}
+.gs-wrap th{padding:11px 12px;font-size:11px;letter-spacing:.06em;background:#fcfcf9;color:var(--muted);border-bottom:1px solid var(--line)}
+.gs-wrap td{padding:13px 12px;font-size:13.5px;border-top:1px solid #eef1ec}
+.gs-no{font:700 13px var(--fb);color:var(--ink);white-space:nowrap}
+.gs-sub{font-size:12px;color:var(--muted);margin-top:2px}
 @media(max-width:980px){
- .inv-card .tw{margin:0}
- .inv-card .tw tbody tr{padding:14px;gap:8px 12px}
- .inv-card .tw td:nth-child(3){display:block!important;grid-column:1}
- .inv-card .tw td:nth-child(4){display:block!important;grid-column:2;grid-row:2;text-align:right;align-self:start}
- .inv-card .tw td:nth-child(4) .inv-sub{justify-content:flex-end}
- .inv-card .tw td:nth-child(5){grid-column:1/-1;justify-self:stretch}
- .inv-card .tw td:nth-child(5) .row{justify-content:flex-end}
- .inv-card .tw td[data-label]::before{display:none!important}
+ .gs-wrap .tw{margin:0}
+ .gs-wrap .tw tbody tr{padding:14px 16px;gap:6px 12px}
+ .gs-wrap .tw td:nth-child(3){display:block!important;grid-column:1}
+ .gs-wrap .tw td:nth-child(5){display:block!important;grid-column:2;grid-row:1;text-align:right;font-size:15px}
+ .gs-wrap .tw td:nth-child(8){display:block!important;grid-column:2;grid-row:2;text-align:right}
+ .gs-wrap .tw td[data-label]::before{display:none!important}
 }
-.inv-no{display:inline-block;font:600 11.5px ui-monospace,Menlo,monospace;background:#eef3ec;color:var(--forest);padding:2px 7px;border-radius:6px;letter-spacing:.01em}
-.inv-sub{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.inv-paytag{display:inline-block;font:600 11.5px var(--fb);color:var(--muted);background:#f3f6f1;border:1px solid var(--line);padding:1px 8px;border-radius:999px}
 .mis-rep .tw{margin:0;border:1px solid var(--line);border-radius:12px}
 .mis-rep .tw th,.mis-rep .tw td{padding:9px 11px}
-@media(max-width:700px){.pos-ctrls{justify-content:flex-start;width:100%}.pos-ctrls .srchw{flex:1 1 100%;max-width:none}.mis-k5{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mk b{font-size:20px}.inv-k4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inv-row2 .srchw{max-width:none;flex:1 1 100%}}
+@media(max-width:700px){.pos-ctrls{justify-content:flex-start;width:100%}.pos-ctrls .srchw{flex:1 1 100%;max-width:none}.mis-k5{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mk b{font-size:20px}.gs-k4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gsk b{font-size:21px}}
 </style>
 </head>
 <body>
@@ -888,40 +896,42 @@ V.mis=()=>{
 
 const fmtInvDt=iso=>{if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso))return String(iso||'');const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
 V.invoices=()=>{
- const td=invIsoAgo(0),allScoped=filterStoredInvoices('all'),todayList=filterStoredInvoices('today'),todaySum=summarizeInvList(todayList);
+ const td=invIsoAgo(0),allScoped=filterStoredInvoices('all'),todayList=filterStoredInvoices('today');
  const baseList=filterStoredInvoices(S.invRng||'all',S.invFrom,S.invTo,S.invQ),stFlt=S.invPay||'all';
  const list=stFlt==='all'?baseList:baseList.filter(i=>(i.paid_status||'Paid')===stFlt);
  const sum=summarizeInvList(baseList);
- return ph('Invoices','Create bills, review stored invoices by date, and collect pending customer dues.',`<a class="btn" href="#mis">${ic('chart')} MIS Dashboard</a><button class="btn pri" data-act="addinv">${ic('plus')} New custom invoice</button><a class="btn" href="#pos">${ic('cart')} POS Counter</a>`,['orchid'])+
- `<div class="inv-k4">
-  <div class="mk rev"><span>Total Billed <span class="pill">${baseList.length} bills</span></span><b>${inr(sum.revenue)}</b><small>Avg bill ${inr(sum.avgBill)}</small></div>
-  <div class="mk"><span>Collected <span class="pill ok">${sum.revenue?Math.round(sum.collected/sum.revenue*100):100}%</span></span><b>${inr(sum.collected)}</b><small>Cash ${inr(sum.cash)} · UPI ${inr(sum.upi)} · Card ${inr(sum.card)}</small></div>
-  <button type="button" class="mk due" style="text-align:left;cursor:pointer;border:1px solid var(--line)" data-act="invpay" data-v="${stFlt==='Pending'?'all':'Pending'}"><span>Pending Dues <span class="pill ${sum.pendingDues?'bad':'ok'}">${sum.pendingCount} unpaid</span></span><b>${inr(sum.pendingDues)}</b><small>${stFlt==='Pending'?'Showing pending only · tap to show all':'Tap to filter unpaid dues'}</small></button>
-  <div class="mk upi"><span>Today's Invoices <span class="pill info">${todaySum.count} today</span></span><b>${inr(todaySum.revenue)}</b><small>${fmtInvDt(td)}</small></div>
+ const backdated=allScoped.filter(i=>(i.invoice_date||td)<td);
+ return `<div class="inv-head"><div><h1>Invoices</h1><div class="mut">Every bill raised at the counter or created manually. Select one to print, share or collect a balance.</div></div><div class="row"><button class="btn sun" data-act="addinv">${ic('plus',16)} New bill</button></div></div>`+
+ `<div class="gs-k4">
+  <div class="gsk rev"><span>Revenue</span><b>${inr(sum.revenue)}</b><small>Paid and partially paid invoices</small></div>
+  <div class="gsk col"><span>Collected</span><b>${inr(sum.collected)}</b><small>Payments received</small></div>
+  <button type="button" class="gsk out" data-act="invpay" data-v="${stFlt==='Pending'?'all':'Pending'}"><span>Outstanding</span><b>${inr(sum.pendingDues)}</b><small>${sum.pendingCount} open invoice${sum.pendingCount===1?'':'s'}${stFlt==='Pending'?' · filtered':''}</small></button>
+  <div class="gsk cnt"><span>Invoices</span><b>${baseList.length}</b><small>${todayList.length} today · ${allScoped.length} total</small></div>
  </div>`+
- `<div class="inv-bar">
-  <div class="inv-row1">
-   <div class="chips">${[['today',`Today (${todayList.length})`],['7d',`Last 7 days (${filterStoredInvoices('7d').length})`],['30d',`Last 1 month (${filterStoredInvoices('30d').length})`],['all',`All (${allScoped.length})`],['custom','Custom dates']].map(([k,lb])=>`<button type="button" class="chip ${(S.invRng||'all')===k?'on':''}" data-act="invrng" data-v="${k}">${lb}</button>`).join('')}</div>
-   <div class="pos-seg" role="group" aria-label="Invoice status">${[['all',`All (${baseList.length})`],['Paid',`Paid (${baseList.filter(i=>(i.paid_status||'Paid')==='Paid').length})`],['Pending',`Pending (${baseList.filter(i=>i.paid_status==='Pending').length})`]].map(([k,lb])=>`<button type="button" class="${stFlt===k?'on':''}" data-act="invpay" data-v="${k}">${lb}</button>`).join('')}</div>
+ (backdated.length?`<div class="gs-back"><div class="gs-back-h">${ic('clip',16)} Backdated &amp; custom invoices</div><div class="gs-back-row" data-act="invview" data-no="${esc(backdated[0].invoice_no)}"><div><div class="row" style="gap:8px"><b>${esc(backdated[0].customer)}</b><span>${inr(backdated[0].total)}</span>${pill(backdated[0].paid_status||'Paid',backdated[0].paid_status==='Pending'?'warn':'ok')}</div><div class="gs-sub">For ${esc(fmtInvDt(backdated[0].invoice_date))} · ${esc(backdated[0].invoice_title||'Nursery Sale')}</div></div><span class="gs-no">${esc(backdated[0].invoice_no)}</span></div></div>`:'')+
+ `<div class="gs-wrap">
+  <div class="gs-bar">
+   ${srchBox('invq',S.invQ||'','invQ','Invoice #, customer or phone')}
+   <select class="sel" data-chg="invpaySel" aria-label="Filter by status"><option value="all" ${stFlt==='all'?'selected':''}>All statuses</option><option value="Paid" ${stFlt==='Paid'?'selected':''}>Paid</option><option value="Pending" ${stFlt==='Pending'?'selected':''}>Pending</option></select>
+   <div class="pos-seg" role="group" aria-label="Invoice date range">${[['today','Today'],['7d','7 days'],['30d','30 days'],['all','All'],['custom','Custom']].map(([k,lb])=>`<button type="button" class="${(S.invRng||'all')===k?'on':''}" data-act="invrng" data-v="${k}">${lb}</button>`).join('')}</div>
+   ${(S.invRng||'all')==='custom'?`<div class="mis-dates" style="flex-basis:100%;padding-top:4px"><label class="mut">From <input type="date" value="${esc(S.invFrom)}" data-chg="invdate" data-f="invFrom"></label><label class="mut">To <input type="date" value="${esc(S.invTo)}" data-chg="invdate" data-f="invTo"></label></div>`:''}
   </div>
-  <div class="inv-row2">
-   ${srchBox('invq',S.invQ||'','invQ','Search name, INV no., customer')}
-   ${(S.invRng||'all')==='custom'?`<div class="mis-dates"><label class="mut">From <input type="date" value="${esc(S.invFrom)}" data-chg="invdate" data-f="invFrom"></label><label class="mut">To <input type="date" value="${esc(S.invTo)}" data-chg="invdate" data-f="invTo"></label></div>`:`<span class="mut">Showing <b>${list.length}</b> of ${allScoped.length} stored invoices · tap any row to open receipt</span>`}
-  </div>
- </div>`+
- `<div class="card inv-card">${tbl(['Invoice & Date','Customer','Items & Payment','Amount',''],list.map(inv=>{
-  const dtFmt=fmtInvDt(inv.invoice_date||td),brShort=(inv.nursery_name||'').split(' ')[0];
-  const payStr=inv.pay_method==='Split'&&(inv.splits||[]).length?`Split (${inv.splits.map(s=>`${s.method} ${inr(s.amount)}`).join(' + ')})`:inv.pay_method;
-  const firstItem=(inv.items&&inv.items[0])?`${esc(inv.items[0].plant_name)} × ${inv.items[0].qty}${inv.items.length>1?` (+${inv.items.length-1} more)`:''}`:'Custom invoice';
-  const isPend=inv.paid_status==='Pending';
-  return{at:`data-act="invview" data-no="${esc(inv.invoice_no)}"`,c:[
-   `<b>${esc(inv.invoice_title||'Nursery Sale')}</b><div class="inv-sub"><span class="inv-no">${esc(inv.invoice_no)}</span><span>${esc(dtFmt)}</span><span>· ${esc(brShort)}</span></div>`,
-   `<b>${esc(inv.customer)}</b>${inv.customer_phone?`<div class="inv-sub">${esc(inv.customer_phone)}</div>`:''}`,
-   `<div>${firstItem}</div><div class="inv-sub"><span class="inv-paytag">${esc(payStr)}</span></div>`,
-   `<div style="white-space:nowrap"><b>${inr(inv.total)}</b><div class="inv-sub" style="margin-top:3px">${pill(inv.paid_status||'Paid',isPend?'bad':'ok')}</div></div>`,
-   `<div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end"><button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-act="invview" data-no="${esc(inv.invoice_no)}">View</button>${isPend?`<button type="button" class="btn sun" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-act="settleinv" data-no="${esc(inv.invoice_no)}">Collect</button>`:''}</div>`
-  ]};
- }))}</div>`;
+  ${tbl(['Invoice','Date','Customer','Items','Total','Balance','Method','Status'],list.map(inv=>{
+   const isPend=inv.paid_status==='Pending';
+   const qtyCnt=(inv.items&&inv.items.length)?inv.items.reduce((a,x)=>a+Number(x.qty||0),0):1;
+   const methodTxt=inv.pay_method==='Split'?'Split':inv.pay_method;
+   return{at:`data-act="invview" data-no="${esc(inv.invoice_no)}"`,c:[
+    `<span class="gs-no">${esc(inv.invoice_no)}</span><div class="gs-sub">${esc(inv.invoice_title||'Nursery Sale')}</div>`,
+    `<span style="white-space:nowrap">${esc(fmtInvDt(inv.invoice_date||td))}</span>`,
+    `<b>${esc(inv.customer)}</b>${inv.customer_phone?`<div class="gs-sub">${esc(inv.customer_phone)}</div>`:''}`,
+    `${qtyCnt}`,
+    `<b>${inr(inv.total)}</b>`,
+    isPend?`<b style="color:var(--bad)">${inr(inv.total)}</b>`:`<span class="mut">—</span>`,
+    `${esc(methodTxt)}`,
+    `<div class="row" style="gap:6px;flex-wrap:nowrap">${pill(inv.paid_status||'Paid',isPend?'bad':'ok')}${isPend?`<button type="button" class="pill warn" style="border:0;cursor:pointer" data-act="settleinv" data-no="${esc(inv.invoice_no)}">Collect</button>`:''}</div>`
+   ]};
+  }))}
+ </div>`;
 };
 
 V.nurseries=()=>ph('My Nurseries','Three locations, one stock book. Open a nursery to see only its numbers.',`<button class="btn pri" data-act="addnur">${ic('plus')} Add nursery</button>`,['coconut'])+`<div class="g g3">${NURS.map((n,i)=>`<div class="card" style="padding:0;overflow:hidden"><div class="pcv" style="height:170px">${plant(n.art_type)}</div><div style="padding:16px;display:flex;flex-direction:column;gap:10px"><div><h3>${esc(n.name)}</h3><div class="mut">${esc(n.city)} · ${esc(n.scale)}</div></div><div class="spec"><div><small>Plants</small><b>${P.reduce((a,p)=>a+((p.byNursery&&p.byNursery[n.id])?p.byNursery[n.id].stock:Math.round(p.stock*n.share)),0).toLocaleString('en-IN')}</b></div><div><small>Revenue this month</small><b>₹${n.revenue_month} L</b></div><div><small>Employees</small><b>${n.employees_count}</b></div><div><small>Open</small><b>${esc(n.hours)}</b></div></div><div class="row sp"><span class="mut">Manager: ${esc(n.manager_name)}</span><button class="btn pri" data-act="nur" data-v="${i+1}">Open nursery</button></div></div></div>`).join('')}</div>`;
@@ -1308,6 +1318,7 @@ async gst(el){const d=el.dataset;try{await api(`/api/modules/${d.k}/${d.i}`,{met
  splita(el){const s=S.split[+el.dataset.si];if(s){s.amount=Math.max(0,+el.value||0);rr()}},
  misdate(el){S[el.dataset.f]=el.value;S.misRng='custom';rr()},
  invdate(el){S[el.dataset.f]=el.value;S.invRng='custom';rr()},
+ invpaySel(el){S.invPay=el.value;rr()},
  ciTot(){const sub=(+($('#ci-amt')?.value||0))+(+($('#ci-ld')?.value||0))+(+($('#ci-tr')?.value||0)),gst=$('#ci-gst')?.checked?sub*.05:0;if($('#ci-total'))$('#ci-total').textContent=inr(sub+gst)}};
 
 /* ---------- wiring ---------- */
